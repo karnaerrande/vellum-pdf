@@ -5,7 +5,7 @@
     "xmp": true,
     "output_intent": true,
     "id": true,
-    "bytes": 86560,
+    "bytes": 87167,
     "formally_validated": false
   },
   "PDF-2.0": {
@@ -14,7 +14,7 @@
     "xmp": true,
     "output_intent": true,
     "id": true,
-    "bytes": 86560,
+    "bytes": 87167,
     "formally_validated": false
   },
   "PDF/A-2b": {
@@ -23,7 +23,7 @@
     "xmp": true,
     "output_intent": true,
     "id": true,
-    "bytes": 86733,
+    "bytes": 87283,
     "formally_validated": false
   },
   "missingICC": "PDF/A-2b candidate requires an RGB ICC profile",

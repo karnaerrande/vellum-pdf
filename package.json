@@ -1,9 +1,64 @@
 {
   "name": "dom-pdf-experimental",
-  "version": "0.9.0",
+  "version": "1.0.0-rc.1",
+  "description": "Zero-dependency browser-native vector HTML/CSS-to-PDF compiler with optional HarfBuzzJS and WOFF2 WASM adapters",
   "type": "module",
-  "exports": "./dom-pdf.mjs",
+  "main": "./dom-pdf.mjs",
+  "types": "./dom-pdf.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dom-pdf.d.mts",
+      "default": "./dom-pdf.mjs"
+    },
+    "./dom-pdf.mjs": {
+      "types": "./dom-pdf.d.mts",
+      "default": "./dom-pdf.mjs"
+    }
+  },
+  "files": [
+    "dom-pdf.mjs",
+    "dom-pdf.d.mts",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "private": true,
+  "peerDependencies": {
+    "harfbuzzjs": "^1.0.0",
+    "wawoff2": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "harfbuzzjs": {
+      "optional": true
+    },
+    "wawoff2": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "check": "node --check dom-pdf.mjs",
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "check:standalone": "node scripts/build-standalone.mjs --check",
+    "typecheck": "tsc -p examples/minimal-ts/tsconfig.json",
+    "test:unit": "node --test tests/p0_writer_security_test.mjs",
+    "benchmark": "node benchmark.mjs",
+    "test": "npm run check && npm run check:standalone && npm run typecheck && npm run test:unit && python run-tests.py"
+  },
+  "keywords": [
+    "pdf",
+    "html-to-pdf",
+    "dom",
+    "css",
+    "vector",
+    "browser",
+    "pdf-a",
+    "tagged-pdf",
+    "harfbuzz",
+    "woff2"
+  ],
   "devDependencies": {
     "harfbuzzjs": "1.6.4",
     "typescript": "7.0.2",

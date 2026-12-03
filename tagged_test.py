@@ -31,13 +31,13 @@ def walk(x):
   if b.xref_get_key(k,'Type')[1]=='/StructElem':
    assert ref(b.xref_get_key(k,'P')[1])==x;walk(k)
 walk(ref(b.xref_get_key(tree,'K')[1].strip('[] ')))
-for role in ['/Document','/Art','/Sect','/H1','/H2','/P','/Table','/TH','/TD','/Figure','/Link','/L','/LI','/LBody']:assert role in roles,role
+for role in ['/Document','/Art','/Sect','/H1','/H2','/P','/Table','/TH','/TD','/Figure','/Link','/L','/LI','/Lbl','/LBody']:assert role in roles,role
 nums=b.xref_get_key(parent,'Nums')[1];arrays=re.findall(r'(\d+)\s*\[([^\]]*)\]',nums)
 for index,p in enumerate(b):
  assert b.xref_get_key(p.xref,'StructParents')==('int',str(index));data=b.xref_stream(p.get_contents()[0]).decode();ids=[int(y) for y in re.findall(r'/MCID (\d+)',data)];assert ids==list(range(len(ids)));assert sorted(i for pg,i in mcr if pg==p.xref)==ids
  owners=[int(k) for k in re.findall(r'(\d+) 0 R',dict(arrays)[str(index)])];assert len(owners)==len(ids);assert all(k in refs for k in owners)
 assert objr and all(b.xref_get_key(x,'StructParent')[0]=='int' for x in objr)
 assert any(b.xref_get_key(x,'Alt')[1]=='Blue rectangle' for x in refs)
-assert 'List markers not captured as Lbl' in result[True][1]['warnings']
+assert 'List markers not captured as Lbl' not in result[True][1]['warnings']
 report={'pages':len(b),'visual_pixels_identical':True,'text_extraction_identical':True,'structure_elements':len(refs),'roles':sorted(set(roles)),'marked_content_references':len(mcr),'link_object_references':len(objr),'parent_tree_verified':True,'language_verified':True,'figure_alt_verified':True,'accessibility_warnings':result[True][1]['warnings'],'pdf_ua_validated':False}
 (out/'tagged-report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2));b[0].get_pixmap().save(out/'tagged-preview.png')

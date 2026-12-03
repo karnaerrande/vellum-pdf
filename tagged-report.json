@@ -2,7 +2,7 @@
   "pages": 2,
   "visual_pixels_identical": true,
   "text_extraction_identical": true,
-  "structure_elements": 42,
+  "structure_elements": 44,
   "roles": [
     "/Art",
     "/Caption",
@@ -13,6 +13,7 @@
     "/L",
     "/LBody",
     "/LI",
+    "/Lbl",
     "/Link",
     "/P",
     "/Sect",
@@ -29,9 +30,6 @@
   "parent_tree_verified": true,
   "language_verified": true,
   "figure_alt_verified": true,
-  "accessibility_warnings": [
-    "List markers not captured as Lbl",
-    "List markers not captured as Lbl"
-  ],
+  "accessibility_warnings": [],
   "pdf_ua_validated": false
 }

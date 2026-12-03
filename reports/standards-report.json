@@ -1,0 +1,34 @@
+{
+  "PDF-1.7": {
+    "parsed": true,
+    "unicode": true,
+    "xmp": true,
+    "output_intent": true,
+    "id": true,
+    "bytes": 87167,
+    "formally_validated": false
+  },
+  "PDF-2.0": {
+    "parsed": true,
+    "unicode": true,
+    "xmp": true,
+    "output_intent": true,
+    "id": true,
+    "bytes": 87167,
+    "formally_validated": false
+  },
+  "PDF/A-2b": {
+    "parsed": true,
+    "unicode": true,
+    "xmp": true,
+    "output_intent": true,
+    "id": true,
+    "bytes": 87283,
+    "formally_validated": false
+  },
+  "missingICC": "PDF/A-2b candidate requires an RGB ICC profile",
+  "missingFont": "PDF/A requires embedded font: Helvetica",
+  "invalidICC": "Invalid or unsupported RGB ICC profile",
+  "unknownStandard": "Unsupported standard: PDF/A-9",
+  "invalidID": "documentId must be 32 hexadecimal characters"
+}

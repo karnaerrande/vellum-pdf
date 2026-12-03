@@ -2,25 +2,25 @@
   {
     "pages": 10,
     "operations": 4000,
-    "baseline_ms": 0.7021080000000026,
-    "indexed_ms": 0.1664609999999982,
-    "speedup": 4.217852830392766,
+    "baseline_ms": 0.22909999999999542,
+    "indexed_ms": 0.2804000000000002,
+    "speedup": 0.8170470756062598,
     "equal": true
   },
   {
     "pages": 100,
     "operations": 40000,
-    "baseline_ms": 35.36817400000001,
-    "indexed_ms": 2.7117850000000203,
-    "speedup": 13.042396060159543,
+    "baseline_ms": 25.644300000000015,
+    "indexed_ms": 1.1019999999999754,
+    "speedup": 23.270689655172948,
     "equal": true
   },
   {
     "pages": 500,
     "operations": 200000,
-    "baseline_ms": 763.9953060000003,
-    "indexed_ms": 9.69680900000003,
-    "speedup": 78.78832160146682,
+    "baseline_ms": 612.0529999999999,
+    "indexed_ms": 16.818899999999758,
+    "speedup": 36.39078655560166,
     "equal": true
   }
 ]

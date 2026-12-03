@@ -1,0 +1,34 @@
+[
+  {
+    "viewport": 390,
+    "subset": true,
+    "bytes": 84767,
+    "mean_absolute_rgb_error": 1.192,
+    "warnings": [],
+    "text_verified": true
+  },
+  {
+    "viewport": 390,
+    "subset": false,
+    "bytes": 391250,
+    "mean_absolute_rgb_error": 1.192,
+    "warnings": [],
+    "text_verified": true
+  },
+  {
+    "viewport": 900,
+    "subset": true,
+    "bytes": 84770,
+    "mean_absolute_rgb_error": 0.58,
+    "warnings": [],
+    "text_verified": true
+  },
+  {
+    "viewport": 900,
+    "subset": false,
+    "bytes": 391253,
+    "mean_absolute_rgb_error": 0.58,
+    "warnings": [],
+    "text_verified": true
+  }
+]

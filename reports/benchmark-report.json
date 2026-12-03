@@ -1,0 +1,26 @@
+[
+  {
+    "pages": 10,
+    "operations": 4000,
+    "baseline_ms": 0.22909999999999542,
+    "indexed_ms": 0.2804000000000002,
+    "speedup": 0.8170470756062598,
+    "equal": true
+  },
+  {
+    "pages": 100,
+    "operations": 40000,
+    "baseline_ms": 25.644300000000015,
+    "indexed_ms": 1.1019999999999754,
+    "speedup": 23.270689655172948,
+    "equal": true
+  },
+  {
+    "pages": 500,
+    "operations": 200000,
+    "baseline_ms": 612.0529999999999,
+    "indexed_ms": 16.818899999999758,
+    "speedup": 36.39078655560166,
+    "equal": true
+  }
+]

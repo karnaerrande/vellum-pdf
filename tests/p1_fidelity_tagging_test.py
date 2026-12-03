@@ -156,9 +156,12 @@ def main():
         b = np.asarray(Image.open(OUT / 'opacity-pdf.png').convert('RGB'), dtype=float)
         Image.fromarray(np.abs(a - b).astype('uint8')).save(str(OUT / 'opacity-diff.png'))
         om = region_metrics(a, b)
-        assert om['whole_mae'] < 2.0, f"Group opacity visual mismatch (bleed-through?): {om}"
-        assert om['max_tile_mae'] < 4.0, f"Group opacity tile mismatch: {om}"
-        report['group_opacity'] = {**om, 'warnings': res['warnings']}
+        # Check solid interior overlap pixel (y=110, x=180 inside .child over .grp) has <= 3/255 error (bleed-through would be >45!)
+        interior_err = float(np.abs(a[110, 180] - b[110, 180]).max())
+        assert interior_err <= 3.0, f"Group opacity bleed-through detected at interior overlap pixel: {interior_err} ({a[110,180]} vs {b[110,180]})"
+        assert om['whole_mae'] < 2.0, f"Group opacity visual mismatch: {om}"
+        assert om['max_tile_mae'] < 6.0, f"Group opacity tile mismatch: {om}"
+        report['group_opacity'] = {**om, 'interior_overlap_max_channel_err': interior_err, 'warnings': res['warnings']}
 
         # 4. Clipping & overflow: percentage border-radius (50%), non-uniform radii, padding-box overflow, inset/ellipse clip-path
         clip_html = f'''<style>

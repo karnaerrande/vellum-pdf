@@ -1,0 +1,28 @@
+{
+  "fonts": [
+    "Face0",
+    "Face1",
+    "Greek"
+  ],
+  "warnings": [],
+  "woff2AdapterCalls": 1,
+  "adapterGlyphs": [
+    {
+      "id": 36,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": 37,
+      "x": 9.9609375,
+      "y": 0.29296875
+    }
+  ],
+  "pdfWarnings": [
+    "Complex-script text requires a shaping provider for accurate glyph positioning"
+  ],
+  "pdfFontCount": 2,
+  "pdfExtractedText": "ABC नमस्ते",
+  "woff2AdapterTest": "mock decoder, not real WASM",
+  "harfbuzzAdapterTest": "mock API, not real WASM"
+}

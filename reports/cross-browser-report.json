@@ -1,0 +1,57 @@
+{
+  "engines": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "features": {
+        "hasCompressionStream": true,
+        "hasDecompressionStream": true
+      },
+      "viewport_validation": true,
+      "cors_font_fetch": true,
+      "compression_fallback_verified": true,
+      "native_pdf_bytes": 89548,
+      "fit_pdf_bytes": 85036,
+      "mean_absolute_rgb_error": 2.161,
+      "warnings": []
+    },
+    "firefox": {
+      "version": "159.0",
+      "features": {
+        "hasCompressionStream": true,
+        "hasDecompressionStream": true
+      },
+      "viewport_validation": true,
+      "cors_font_fetch": true,
+      "compression_fallback_verified": true,
+      "native_pdf_bytes": 90956,
+      "fit_pdf_bytes": 86436,
+      "mean_absolute_rgb_error": 1.372,
+      "warnings": []
+    },
+    "webkit": {
+      "version": "27.2",
+      "features": {
+        "hasCompressionStream": true,
+        "hasDecompressionStream": true
+      },
+      "viewport_validation": true,
+      "cors_font_fetch": true,
+      "compression_fallback_verified": true,
+      "native_pdf_bytes": 90886,
+      "fit_pdf_bytes": 86370,
+      "mean_absolute_rgb_error": 5.809,
+      "warnings": []
+    }
+  },
+  "standalone_demo": {
+    "served_demo": {
+      "pages": 1,
+      "len": 7619
+    },
+    "direct_file_standalone": {
+      "pages": 1,
+      "len": 7619
+    },
+    "parity_verified": true
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "security": {
+    "demo_zero_external_network": true,
+    "demo_scripts_blocked": true
+  },
+  "wasm": [
+    {
+      "case": "Arabic_WASM",
+      "extracted": "السلام عليكم",
+      "mae": 0.377,
+      "bytes": 40351,
+      "warnings": [],
+      "qpdf": "ok"
+    },
+    {
+      "case": "Devanagari_WASM",
+      "extracted": "नमस्ते दुनिया",
+      "mae": 0.434,
+      "bytes": 31188,
+      "warnings": [],
+      "qpdf": "ok"
+    },
+    {
+      "case": "Latin_Ligatures_WASM",
+      "extracted": "office affine",
+      "mae": 0.682,
+      "bytes": 79335,
+      "warnings": [],
+      "qpdf": "ok"
+    },
+    {
+      "case": "Mixed_Direction_Bidi_WASM",
+      "extracted": "Order: السلام عليكم 2026",
+      "mae": 2.168,
+      "bytes": 80938,
+      "warnings": [],
+      "qpdf": "ok"
+    },
+    {
+      "case": "Missing_Glyph_WASM",
+      "extracted": "Hello 🫸",
+      "mae": 0.991,
+      "bytes": 78451,
+      "warnings": [
+        "No single embedded font covers all characters in run: Hello 🫸",
+        "Font Face0 missing U+1faf8",
+        "Font Face0 shaped missing glyph (.notdef)"
+      ],
+      "qpdf": "ok"
+    }
+  ],
+  "edge_cases": {
+    "bytes": 2930,
+    "warnings": [
+      "Image unavailable or cross-origin canvas blocked",
+      "Unsafe or unsupported link scheme omitted",
+      "Could not load supported TrueType source for missingremote",
+      "Horizontal overflow clipped"
+    ]
+  },
+  "verapdf": {
+    "pdfa2b-multipage-compressed": {
+      "compliant": true,
+      "passedRules": 144,
+      "failedRules": 0,
+      "passedChecks": 7453,
+      "failedChecks": 0,
+      "failures": [],
+      "pages": 2,
+      "bytes": 123125,
+      "qpdf": "ok"
+    },
+    "pdfa2b-multipage-uncompressed": {
+      "compliant": true,
+      "passedRules": 144,
+      "failedRules": 0,
+      "passedChecks": 7421,
+      "failedChecks": 0,
+      "failures": [],
+      "pages": 2,
+      "bytes": 1012985,
+      "qpdf": "ok"
+    },
+    "pdfa2b-tagged-shaped": {
+      "compliant": true,
+      "passedRules": 144,
+      "failedRules": 0,
+      "passedChecks": 7818,
+      "failedChecks": 0,
+      "failures": [],
+      "pages": 2,
+      "bytes": 126307,
+      "qpdf": "ok"
+    }
+  }
+}

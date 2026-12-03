@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <title>Quarterly Reliability &amp; Platform Architecture Report</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #ffffff; color: #182433; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.55; }
+    article.report { width: 820px; padding: 32px; background: #ffffff; }
+    header.hero {
+      padding: 24px 28px;
+      border-radius: 12px;
+      background: linear-gradient(120deg, rgb(20, 52, 76), rgb(35, 109, 130));
+      color: #ffffff;
+      margin-bottom: 22px;
+    }
+    header.hero h1 { margin: 0 0 6px; font-size: 28px; }
+    header.hero .meta { font-size: 13px; color: #dcecf3; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 24px; }
+    .kpi {
+      background: #eef4f8;
+      border: 1px solid #c7d6e2;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 12px; color: #476078; }
+    .kpi .value { font-size: 26px; font-weight: 700; color: #14344c; margin-top: 4px; }
+    h2 { font-size: 19px; color: #14344c; margin: 22px 0 10px; border-bottom: 2px solid #dce6ee; padding-bottom: 5px; }
+    .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; align-items: start; margin-bottom: 18px; }
+    .callout {
+      background: #f6fafc;
+      border: 2px solid #236d82;
+      border-radius: 10px;
+      padding: 14px 16px;
+      break-inside: avoid;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 13px; }
+    th, td { border: 1px solid #b8c7d4; padding: 7px 10px; text-align: left; }
+    th { background: #e5eef5; color: #14344c; font-weight: 700; }
+    .badge-ok { display: inline-block; background: #d6f0e0; color: #155734; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+    .badge-warn { display: inline-block; background: #fdecc8; color: #7a4f08; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+    a { color: #1d5f7a; text-decoration: underline; }
+    @media (max-width: 560px) {
+      article.report { width: 390px; padding: 16px; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <article class="report">
+    <header class="hero">
+      <h1>Quarterly Platform Architecture &amp; Reliability Report</h1>
+      <div class="meta">Q4 Engineering Summary • Vector-first native PDF compilation fixture</div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Availability</div><div class="value">99.98%</div></div>
+      <div class="kpi"><div class="label">Median Latency</div><div class="value">18.4 ms</div></div>
+      <div class="kpi"><div class="label">Active Regions</div><div class="value">14</div></div>
+      <div class="kpi"><div class="label">Incidents Closed</div><div class="value">42 / 42</div></div>
+    </div>
+
+    <section class="two-col">
+      <div>
+        <h2>1. Executive Overview</h2>
+        <p>
+          All regional edge clusters met quarterly availability targets while reducing tail latency by 23%.
+          Refer to the <a href="https://www.w3.org/TR/CSS2/zindex.html">CSS painting specification</a> and
+          <a href="https://www.iso.org/standard/75839.html">ISO 32000-2 overview</a> for standards references.
+        </p>
+        <ul>
+          <li>Zero mandatory runtime dependencies in the core PDF compiler</li>
+          <li>Native vector paths, gradients, clipping regions, and selectable text</li>
+          <li>Optional HarfBuzzJS shaping and WOFF2 decompression via caller-supplied WASM</li>
+        </ul>
+      </div>
+      <figure class="callout" style="margin:0">
+        <svg width="290" height="120" viewBox="0 0 290 120" aria-label="Quarterly throughput bar chart">
+          <rect x="10" y="70" width="44" height="40" rx="5" fill="#236d82"/>
+          <rect x="74" y="52" width="44" height="58" rx="5" fill="#236d82"/>
+          <rect x="138" y="34" width="44" height="76" rx="5" fill="#183c56"/>
+          <rect x="202" y="16" width="44" height="94" rx="5" fill="#e5a030"/>
+          <line x1="4" y1="110" x2="276" y2="110" stroke="#476078" stroke-width="2"/>
+        </svg>
+        <figcaption style="font-size:12px;color:#476078;margin-top:6px">Figure 1: Regional throughput progression Q1–Q4.</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2>2. Service-Level Performance Matrix</h2>
+      <table>
+        <thead>
+          <tr>
+            <th id="svc" scope="col">Service</th>
+            <th id="reg" scope="col">Region</th>
+            <th id="p50" scope="col">P50</th>
+            <th id="p99" scope="col">P99</th>
+            <th id="st" scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td headers="svc">auth-gateway</td><td headers="reg">us-west</td><td headers="p50">8.1 ms</td><td headers="p99">24.2 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">billing-ledger</td><td headers="reg">us-east</td><td headers="p50">14.6 ms</td><td headers="p99">41.0 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">search-indexer</td><td headers="reg">eu-central</td><td headers="p50">19.3 ms</td><td headers="p99">62.5 ms</td><td headers="st"><span class="badge-warn">Monitoring</span></td></tr>
+          <tr><td headers="svc">media-transcoder</td><td headers="reg">ap-northeast</td><td headers="p50">22.0 ms</td><td headers="p99">79.4 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">audit-archive</td><td headers="reg">eu-west</td><td headers="p50">11.2 ms</td><td headers="p99">33.8 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">webhook-dispatcher</td><td headers="reg">us-central</td><td headers="p50">9.8 ms</td><td headers="p99">29.1 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">metrics-ingestor</td><td headers="reg">us-west</td><td headers="p50">6.4 ms</td><td headers="p99">19.7 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">policy-evaluator</td><td headers="reg">ap-south</td><td headers="p50">12.9 ms</td><td headers="p99">38.2 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">session-store</td><td headers="reg">eu-north</td><td headers="p50">4.3 ms</td><td headers="p99">14.0 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">artifact-registry</td><td headers="reg">us-east</td><td headers="p50">17.5 ms</td><td headers="p99">54.6 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">notification-hub</td><td headers="reg">sa-east</td><td headers="p50">15.1 ms</td><td headers="p99">47.9 ms</td><td headers="st"><span class="badge-warn">Monitoring</span></td></tr>
+          <tr><td headers="svc">report-compiler</td><td headers="reg">global</td><td headers="p50">13.0 ms</td><td headers="p99">36.4 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">dns-authoritative</td><td headers="reg">global</td><td headers="p50">2.1 ms</td><td headers="p99">7.8 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">secret-vault</td><td headers="reg">us-west</td><td headers="p50">7.7 ms</td><td headers="p99">21.3 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">queue-coordinator</td><td headers="reg">eu-central</td><td headers="p50">10.4 ms</td><td headers="p99">31.5 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">stream-router</td><td headers="reg">ap-east</td><td headers="p50">8.9 ms</td><td headers="p99">26.0 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">config-distributor</td><td headers="reg">us-east</td><td headers="p50">5.6 ms</td><td headers="p99">16.9 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+          <tr><td headers="svc">backup-verifier</td><td headers="reg">eu-west</td><td headers="p50">21.8 ms</td><td headers="p99">68.2 ms</td><td headers="st"><span class="badge-ok">Healthy</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Action Items for Next Quarter</h2>
+      <ol>
+        <li>Validate archival export workflows with independent veraPDF checks in CI pipelines.</li>
+        <li>Maintain zero-dependency browser vector compilation for customer-facing reports.</li>
+        <li>Expand regional failover rehearsals across all 14 active edge zones.</li>
+      </ol>
+    </section>
+  </article>
+</body>
+</html>

@@ -1,0 +1,59 @@
+name: DOM-PDF CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install system PDF/font/shaping test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            poppler-utils qpdf libharfbuzz0b \
+            fonts-dejavu-core fonts-noto-core ghostscript
+
+      - name: Install Node devDependencies
+        run: npm ci
+
+      - name: Syntax, standalone parity, TypeScript check, JS example, and Node unit/security tests
+        run: |
+          npm run check
+          npm run check:standalone
+          npm run typecheck
+          node examples/minimal-js/example.mjs
+          npm run test:unit
+
+      - name: Install Python test dependencies and Playwright browsers
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium firefox webkit
+
+      - name: Run inherited baseline & extended browser/fidelity/cross-browser suites
+        run: |
+          python run-tests.py
+          python tests/p1_fidelity_tagging_test.py
+          python tests/cross_browser_test.py
+
+      - name: Verify npm pack dry-run
+        run: npm pack --dry-run

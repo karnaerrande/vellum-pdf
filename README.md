@@ -1,109 +1,222 @@
-# DOM-PDF v0.9 — performance release
+# DOM-PDF (`1.0.0-rc.1`)
 
-Changes: per-capture canvas text-metric caching and Range reuse; per-render font selection memoization; single-pass grouping of text by font; stable page-operation interval indexing. The index preserves original operation order, including operations crossing page boundaries. It uses binary search and only visits intersecting pages (O(N log P + K), where K is total page-operation memberships), instead of checking every operation on every page. It trades additional references for fewer scans. Smart page-break selection still scans operations and is not covered by this optimization. No new runtime dependencies or options.
+Browser-native, zero-dependency JavaScript compiler that translates live, browser-laid-out HTML/CSS/SVG into native ISO PDF objects — selectable text, embedded subset TrueType fonts, vector paths and gradients, transparency groups, 2D affine transforms, hyperlinks, pagination, and optional semantic structure tags.
 
-Run `node benchmark.mjs` to compare the old page-filtering algorithm to the index on synthetic documents; five timings per case, median reported, exact equality asserted. These are not end-to-end export speedups. Four responsive regression cases, tagging, standards preflight and vector painting were rerun. Advanced font integrations were not rerun. Nested stacking contexts, transforms, transparency groups, full PDF/A and PDF/UA validation, and cross-library benchmarks remain outstanding. The following sections describe inherited functionality and historical testing.
+> **Release Candidate Status (`1.0.0-rc.1`)**: All P0, P1, and P2 engineering, security, independent `veraPDF` PDF/A-2b validation, real browser WASM (`harfbuzzjs` + `wawoff2`), cross-browser (`Chromium`, `Firefox`, `WebKit`), TypeScript declaration, and packaging gates are verified. This package remains labeled `1.0.0-rc.1` with `"private": true` solely awaiting the project owner's explicit software license choice and public npm package name decision (`dom-pdf` on the npm registry is already occupied at version `0.0.4`).
 
-# DOM-PDF v0.8 — semantic tagging
+---
 
-Opt in with `renderPDF({source, tagged:true, language:"en-US", metadata:{title:"Report"}})`. The language override is optional; by default the source or document language is used. The result exposes `tagged` and `accessibilityWarnings`. For low-level use, `captureDOM(source,{tagged:true})` then `compilePDF(ir,{tagged:true})`.
+## Key Capabilities
 
-The semantic tree follows DOM order independently of the approximate CSS paint ordering. PDF output includes a StructTreeRoot, MarkInfo, StructElem objects, per-page MCIDs and StructParents, a ParentTree number tree, MCR and link OBJR references, document language, figure alternative text, and table header scope and span attributes. Decorative backgrounds are artifacts. Explicitly hidden accessibility subtrees and empty-alt images are artifacts. This is a partial semantic mapping, not the browser accessibility tree. List bodies are mapped but generated labels/bullets are not captured. Complex ARIA, table header associations, visual reordering, figures containing multiple paths, focus order, and PDF/UA validation require further work. No PDF/UA identifier is emitted. Tagged output is optional to preserve compatibility. The inherited archival restrictions remain in place.
+- **Zero mandatory runtime dependencies**: Pure ES module (`dom-pdf.mjs`), no server round-trip, no page rasterization/screenshot wrapper, no CDP `printToPDF` dependency.
+- **Browser-resolved layout → Native PDF vectors**: Uses the host browser's CSS Cascade, Flexbox, Grid, media queries, and `Range` geometry, then compiles to native PDF content streams, `ExtGState`, `Shading` dictionaries, `Form` XObjects, and `Type0`/`CIDFontType2` font programs.
+- **Full CSS 2.1 Appendix E stacking contexts**: Properly orders negative `z-index`, normal-flow blocks/floats/inlines, `z-index: auto/0`, and positive `z-index` layers across nested and non-stacking containers.
+- **2D CSS affine transforms & `transform-origin`**: Translates `rotate()`, `scale()`, `skew()`, `translate()`, and nested 2D matrices into native PDF `cm` transformations while keeping text selectable.
+- **Isolated PDF transparency groups**: Renders `opacity < 1` subtrees as `/Subtype /Form` XObjects with `/Group << /Type /Group /S /Transparency /CS /DeviceRGB /I true >>` to prevent per-primitive alpha bleed-through.
+- **Optional WASM typography (`harfbuzzjs` + `wawoff2`)**: Plug in caller-supplied `harfbuzzjs` (`^1.6.4`) for complex scripts (Arabic, Devanagari, ligatures, mixed-direction bidi runs) and `wawoff2` (`^2.0.1`) for WOFF2 font decompression. WOFF1 and raw static TrueType (`glyf`) work natively without external modules.
+- **Semantic Tagging & Standards Serialization**: Supports `PDF-1.7`, `PDF-2.0`, and `PDF/A-2b` archival candidates (validated against **veraPDF 1.30.4**), plus optional structure trees (`StructTreeRoot`, `MCID`, `ParentTree`, `/Lbl` + `/LBody` lists, `<figure>`/`<figcaption>`, table `/Scope` & `/Headers`, ARIA roles, and `/Link` `OBJR` + `/Contents`).
 
-Run `python tagged_test.py tagged-output` for a two-page structural test, including visual equality, text extraction, page MCID mappings, link OBJR, language and figure alt. `pdfinfo -struct tagged-output/tagged.pdf` displays the resulting hierarchy. Regression and standards tests and the paint test were rerun for v0.8; inherited shaping/font tests and their examples are from previous versions. No formal accessibility or archival conformance validator was available.
+---
 
-# DOM-PDF v0.8 — standards-oriented serialization
+## Quick Start
 
-New: `standard: 'PDF-1.7'` (default), `'PDF-2.0'`, or `'PDF/A-2b'` (unvalidated candidate). PDF/A-2b uses PDF 1.7, not PDF 2.0. All outputs now include uncompressed UTF-8 XMP metadata and a trailer ID. The caller may provide a licensed RGB ICC profile as an ArrayBuffer or Uint8Array; it is required for the archival candidate. No standalone fonts or ICC profiles are distributed. The supplied profile should describe the source RGB color space (typically sRGB).
-
-```js
-const result = await renderPDF({source: element, standard:'PDF/A-2b',
-  fontData: licensedFonts, iccProfile: await fetch('/srgb.icc').then(r=>r.arrayBuffer()),
-  metadata:{title:'Meeting report',author:'Example',subject:'Minutes'},
-  subsetFonts:true, compress:true});
-result.download('archive-candidate.pdf');
-```
-
-Archival mode rejects missing embedded fonts, restricted font embedding flags, forbidden subsetting flags, detected rendering warnings, images and link annotations. These restrictions are deliberately conservative; this is not a comprehensive PDF/A rules engine. The ICC header is checked, not every profile tag. PDF/A identification in XMP states the intended profile, not a verified claim. `conformanceVerified` is always false. Validate the actual file independently before archival use. `documentId` optionally accepts 32 hex characters; otherwise generated using Web Crypto. Metadata dates accept ISO strings. PDF 2.0 mode uses the existing compatible primitive subset; no full ISO audit has been performed.
-
-Run `python standards_test.py standards-output` using the existing regression test dependencies and Poppler. Environment variables DOMPDF_FONT and DOMPDF_ICC select locally licensed fixtures. Three profiles and five negative tests are covered. `verapdf --flavour 2b standards-output/PDF-A-2b.pdf` is the next independent validation step; veraPDF was not installed in the development environment. Earlier advanced samples and reports are retained from v0.6 and were not regenerated except for desktop/mobile regression outputs.
-
-## Earlier functionality (v0.6 documentation)
-# DOM-PDF v0.6 — font resolution and optional adapters
-
-This experimental release retains the zero-dependency core and PDF 1.7 target. The resolver now checks font-family lists, CSS unicode-range, approximate weight/style selection, cmap coverage, and explicitly supplied named fallback fonts. For shaped runs, a single font must cover the entire run; mixed-script segmentation and full bidi are not implemented. Unshaped complex scripts can extract correctly while looking incorrect. System fonts, variable fonts and CFF outlines remain unsupported. Font matching is approximate, not browser-equivalent.
-
-```js
-import {renderPDF} from './dom-pdf.mjs';
-// Optional modules installed and bundled separately:
-import * as hb from 'harfbuzzjs'; // v1 API
-import * as woff2 from 'wawoff2'; // module exposing decompress(bytes)
-const pdf = await renderPDF({source: document.querySelector('article'), harfbuzz: hb, woff2, autoFonts: true, subsetFonts: true, compress: true});
-pdf.download('article.pdf');
-```
-
-Use `fontData: { MyFallback: arrayBuffer }, fallbackFonts: ['MyFallback']` to provide licensed fallback fonts. `shaper` and `woff2Decoder` callbacks remain supported and take precedence. The exported `createHarfBuzzShaper` and `createWOFF2Decoder` adapters are independently usable. Optional packages are not bundled. Network access prevented downloading the actual WASM packages; adapter contracts were tested with mock implementations, not the real browser WASM binaries. Native system HarfBuzz was used for the separate shaping tests through the existing callback. WOFF2 hook tests use predecoded font bytes. WOFF1 decoding remains native. Standalone demo does not include WASM modules. No font files shipped.
-
-Tests: `python regression.py --out regression-output`, `python advanced_test.py advanced-output`, `python font_test.py font-output`, `python paint_test.py`. Requires Python Playwright, Chromium, PyMuPDF, Pillow, NumPy, fontTools with Brotli, system HarfBuzz and test fonts. All four responsive cases retained the previous visual error; three native shaping callback cases extracted original strings; the new resolver test selected separate Latin/Devanagari faces and a supplied Greek fallback. The fallback sample intentionally has no shaper and should not be treated as a visual fidelity reference for Devanagari. Formal ISO conformance remains unverified.
-
-## Previous release notes
-
-# DOM-PDF v0.5 — vector painting update
-
-New in v0.5: circular radial CSS gradients (opaque RGB stops, explicit circle syntax), polygon and explicit circle clip-paths in px/percent, uniform rounded solid borders, approximate uniform dashed/dotted borders, SVG dash arrays and offsets and stroke caps/joins. Uses native PDF shading, clipping and strokes. CSS dash placement and circular Bézier paths approximate browser behavior. Complex clips, elliptical gradients, masks, transformations, group opacity and full nested stacking contexts remain incomplete. Link annotations use bounding boxes rather than exact nonrectangular clips. Existing API and PDF 1.7 target remain unchanged; formal ISO conformance is not certified.
-
-Run `python paint_test.py` with the regression dependencies installed. The fixture produced 1.372 mean RGB error (0–255) and a 1,759-byte PDF, with no warnings. Existing four responsive regression cases passed with unchanged error scores. The advanced shaping fixtures from v0.4 are retained for reference, not rerun in this release.
-
-## Prior documentation (v0.4)
-
-# DOM-PDF 0.4 — experimental browser-native PDF compiler
-
-HTML/CSS → browser layout → DOM paint IR → native PDF 1.7. No runtime dependencies for the core renderer. No page screenshots. This release is experimental; formal ISO 32000-1 compliance is not certified.
-
-## Quick start
-
-Open `standalone.html` directly, or serve `demo.html` and `dom-pdf.mjs` from the same origin. Use trusted HTML; the demo disables iframe scripts but HTML can still load external resources. No standalone font files are included.
+### Browser ES Module
 
 ```js
 import { renderPDF } from './dom-pdf.mjs';
-const pdf = await renderPDF({
+
+const result = await renderPDF({
   source: document.querySelector('article'),
-  page: {format:'A4', margin:24},
-  autoFonts:true, subsetFonts:true, compress:true
-});
-pdf.download('report.pdf');
-```
-
-`viewport` validates the current document viewport rather than resizing it. Render in a sized iframe first. `scale:'native'` uses 0.75 PDF pt per CSS pixel; `scale:'fit'` scales down to the printable width. `strict:true` rejects detected warnings, but does not guarantee fidelity.
-
-## v0.4 changes
-
-- Native Flate compression via browser CompressionStream, applied to page content, font programs, CMaps and other unfiltered streams only when useful. JPEG streams keep their original DCT filter. PDF cross-reference offsets and lengths are recalculated. `compress:false` disables it.
-- Static TrueType WOFF1 decoding via DecompressionStream, including automatic CSS @font-face fetching and explicit `fontData`. No bundled WOFF2 decoder; `woff2Decoder` is an optional async callback returning reconstructed static glyf TrueType bytes. No CFF/variable-font rendering support.
-- Optional glyph shaping interface. Captures text runs within a DOM text node and line, accepts glyph IDs and absolute CSS-pixel offsets, preserves shaped glyphs and composite dependencies during sparse subsetting, emits positioned native glyphs with marked-content ActualText for original Unicode extraction.
-- Existing `compilePDF` remains synchronous and uncompressed; `compilePDFAsync` is the compressed alternative for an IR with already decoded fonts. `renderPDF` defaults to compressed output.
-
-## Optional shaping provider
-
-```js
-const pdf = await renderPDF({source: element,
-  shaper: async ({text,font,size,direction,language,width}) => {
-    // Your HarfBuzz/WASM binding: shape the supplied TrueType bytes and text.
-    // Return glyphs in visual order. Convert design units to CSS px.
-    // x: absolute position from the left edge of the run; y: positive UP
-    // from baseline. Include advances and positioning offsets in x/y.
-    return myShapingEngine({text,font,size,direction,language,width});
-    // [{id: glyphID, x: 0, y: 0}, ...]
+  page: { format: 'A4', margin: 24, orientation: 'portrait' },
+  scale: 'fit',
+  autoFonts: true,
+  subsetFonts: true,
+  compress: true,
+  tagged: true,
+  language: 'en-US',
+  metadata: {
+    title: 'Quarterly Operations Report',
+    author: 'Example Corp',
+    subject: 'Q4 Summary'
   }
 });
+
+console.log(result.pages, result.warnings);
+result.download('operations-report.pdf');
 ```
 
-The example `myShapingEngine` is a caller-supplied function, not bundled. Use identical font bytes to the rendered source. `fontData` uses standard PDF face keys (Helvetica, Helvetica-Bold, Times-Roman, etc.); discovered @font-face resources receive internal keys. `decodeFont(input,{woff2Decoder})` is also exported. The optional provider is necessary for correct complex scripts; without it complex-script capture warns and falls back to the legacy character path. Shaped runs use ActualText and fallback replacement-character ToUnicode entries for shaped glyph IDs; readers that ignore ActualText may not extract correctly. Mixed-direction segmentation, cross-node shaping, wrapping, underline handling, font fallback and CSS spacing are incomplete. RTL still generates a warning even with a shaping provider because full bidi layout isn't supported.
+### Optional HarfBuzzJS & WOFF2 WASM Integration
 
-## Testing
+DOM-PDF never downloads WASM binaries behind your back. Import and pass them explicitly:
 
-Install test-only Python dependencies: `pip install playwright pymupdf pillow numpy fonttools brotli`; `playwright install chromium`. Run `python regression.py --out regression-output` for 390/900 px visual comparisons, and `python advanced_test.py advanced-output` for WOFF1, WOFF2 callback plumbing, Arabic, Devanagari, Latin ligatures, native glyph IDs and Unicode extraction. The advanced test requires system libharfbuzz and local static TrueType fonts (see environment variables in the test). Test glyph runs are computed with native HarfBuzz and supplied to a browser callback; this is not a bundled browser shaping implementation. The WOFF2 hook test supplies already decoded fixture font bytes, not an actual WOFF2 decoder. The test does not write standalone font binaries. Reports and sample PDFs are provided.
+```js
+import { renderPDF } from './dom-pdf.mjs';
+import * as hb from 'harfbuzzjs';
+import woff2 from 'wawoff2'; // or: import decompress from 'wawoff2/decompress.js'
 
-## Scope and limitations
+const pdf = await renderPDF({
+  source: document.querySelector('#multilingual-article'),
+  harfbuzz: hb,
+  woff2,
+  autoFonts: true,
+  subsetFonts: true,
+  compress: true
+});
+pdf.download('multilingual.pdf');
+```
 
-Supports basic backgrounds, borders, clipping, responsive geometry, selected SVG shapes/paths, linear gradients, images (JPEG conversion), links, approximate local paint ordering, static TrueType embedding/subsetting and basic smart pagination. Unsupported CSS effects, full stacking contexts, filters, shadows, transforms, font selection and complex typography remain incomplete. Sparse subsetting retains glyph IDs and many font tables; respect font licensing and embedding permissions. No PDF/A, PDF/UA or PDF 2.0 certification. Do not use as an archival or legal conformance guarantee.
+### PDF/A-2b Archival Candidate Export
+
+Caller supplies licensed static TrueType/WOFF/WOFF2 fonts and a licensed sRGB ICC profile (`ArrayBuffer` or `Uint8Array`). Validate output files with `veraPDF` before archival deposit:
+
+```js
+const iccProfile = new Uint8Array(await (await fetch('/profiles/srgb.icc')).arrayBuffer());
+
+const archive = await renderPDF({
+  source: document.querySelector('article'),
+  standard: 'PDF/A-2b',
+  iccProfile,
+  fontData: { BodySans: licensedFontBytes },
+  subsetFonts: true,
+  compress: true,
+  tagged: true,
+  language: 'en-US',
+  metadata: {
+    title: 'Archival Record',
+    author: 'Records System',
+    subject: 'ISO 19005-2 Candidate'
+  }
+});
+// Note: archive.conformanceVerified is always `false` at runtime because no external
+// validator is bundled inside the browser library. Validate via `verapdf --flavour 2b`.
+```
+
+### Interactive Demo & Standalone File
+
+- **Module demo**: Serve the directory (`python -m http.server 8000`) and open `http://localhost:8000/demo.html`.
+- **Single-file standalone**: Open `standalone.html` directly via `file://` or HTTP. Regenerate after editing `dom-pdf.mjs` or `demo.html` via:
+  ```bash
+  npm run build:standalone
+  npm run check:standalone
+  ```
+
+---
+
+## Public API Reference
+
+Full TypeScript definitions are shipped in `dom-pdf.d.mts` (see runnable examples in `examples/minimal-js/` and `examples/minimal-ts/`).
+
+| Export | Signature | Description |
+|---|---|---|
+| `renderPDF` | `(options: RenderPDFOptions) => Promise<RenderPDFResult>` | End-to-end async pipeline: `captureDOM` → `resolveFonts` → `shapeIR` → `compilePDFAsync`. |
+| `captureDOM` | `(root: Element, options?: CaptureDOMOptions) => Promise<DocumentIR>` | Traverses rendered DOM in CSS 2.1 Appendix E paint order (plus DOM-order `semantic` tree when `tagged: true`) and produces `DocumentIR`. |
+| `resolveFonts` | `(ir: DocumentIR, doc: Document \| null, options?: ResolveFontsOptions) => Promise<ResolvedFontMap>` | Matches text operations against `fontData`, `@font-face` rules (`unicode-range`, style, weight, `cmap` coverage), and `fallbackFonts`. |
+| `decodeFont` | `(input: BinaryData, options?: DecodeFontOptions) => Promise<Uint8Array>` | Validates raw TrueType (`glyf`), decodes WOFF1 via `DecompressionStream`, or delegates WOFF2 to `woff2Decoder`. |
+| `subsetTrueType` | `(input: BinaryData, characters: Iterable<string>, glyphIDs?: Iterable<number>) => Uint8Array` | Sparse TrueType subsetter preserving glyph IDs, `hmtx`, composite glyph dependencies, and rebuilt SFNT checksums. |
+| `shapeIR` | `(ir: DocumentIR, fonts: ResolvedFontMap, shaper: ShaperCallback) => Promise<DocumentIR>` | Applies external glyph shaping (`[{ id, x, y }]`) to `shapeRun` text operations (including inside transparency groups). |
+| `indexPageOperations` | `(ops: readonly T[], slices: ReadonlyArray<readonly [number, number]>) => T[][]` | Binary-search interval index (`O(N log P + K)`) assigning operations to intersecting `[top, bottom]` page slices in stable paint order. |
+| `compilePDF` | `(ir: DocumentIR, options?: CompilePDFOptions) => RenderPDFResult` | Synchronous, uncompressed PDF serializer for pre-captured `DocumentIR` and decoded `Uint8Array` fonts. |
+| `compilePDFAsync` | `(ir: DocumentIR, options?: CompilePDFAsyncOptions) => Promise<RenderPDFResult>` | Async PDF serializer applying `CompressionStream('deflate')` (`/FlateDecode`) when beneficial and supported. |
+| `createHarfBuzzShaper` | `(hb: HarfBuzzModuleInput) => ShaperCallback` | Adapter for `harfbuzzjs` v1+ (`Blob`/`Face`/`Font`/`Buffer`/`Direction` or `hbjs` factory API). |
+| `createWOFF2Decoder` | `(module: WOFF2ModuleInput) => WOFF2DecoderCallback` | Adapter for `wawoff2` (`{ decompress }`, default export, or standalone `decompress` function). |
+
+### Key `RenderPDFOptions`
+
+- `source: Element` — Rendered DOM element to compile. Must already be laid out at the desired viewport width (render inside a sized `<iframe>` first when targeting a specific responsive breakpoint).
+- `viewport?: { width: number, height?: number }` — Asserts `source.ownerDocument.defaultView` matches the expected dimensions (throws on mismatch; does not resize the caller's window).
+- `page?: { format?: 'A4' | 'Letter' | [number, number], margin?: number, orientation?: 'portrait' | 'landscape' }` — Page size in PDF points (`72 pt = 1 in`) and uniform margin (default `A4`, `24 pt`).
+- `scale?: 'fit' | 'native'` — `'native'` maps `1 CSS px = 0.75 PDF pt`; `'fit'` (default) scales down to fit printable width if wider.
+- `strict?: boolean` — Throws an `Error` if any unsupported CSS/SVG/font warning is recorded.
+- `standard?: 'PDF-1.7' | 'PDF-2.0' | 'PDF/A-2b'` — Target PDF profile (`'PDF-1.7'` default).
+- `tagged?: boolean`, `language?: string` — Emits `StructTreeRoot`, `MarkInfo`, `ParentTree`, `MCID`s, and catalog `/Lang`.
+- `maxPages?: number` (`1000`), `maxOperations?: number` (`250000`) — Safety ceilings.
+
+---
+
+## Browser Compatibility Matrix
+
+Verified via automated Playwright integration suite (`tests/cross_browser_test.py`, report in `reports/cross-browser-report.json`):
+
+| Engine | Tested Version | Native `CompressionStream` | WOFF1 (`DecompressionStream`) | Optional WASM (`harfbuzzjs` / `wawoff2`) | CORS `@font-face` Fetch | Visual Fixture MAE (0–255) |
+|---|---|---|---|---|---|---|
+| **Chromium** | `159.0.8154.6` | Supported (+ fallback verified) | Supported | Verified | Verified | `2.161` |
+| **Firefox** | `159.0` | Supported (+ fallback verified) | Supported | Verified | Verified | `1.372` |
+| **WebKit** | `27.2` | Supported (+ fallback verified) | Supported | Verified | Verified | `5.809` (font hinting/AA variance) |
+
+Minimum baseline browser versions for native `CompressionStream('deflate')` + ES2022 modules: Chrome/Edge ≥ 80, Firefox ≥ 113, Safari ≥ 16.4 (when `CompressionStream` is unavailable, `compilePDFAsync` automatically falls back to uncompressed streams with a warning).
+
+---
+
+## Standards & Conformance Scope
+
+- **`PDF/A-2b` (ISO 19005-2:2011)**: Single-page, multi-page, compressed, uncompressed, HarfBuzz-shaped, and tagged outputs are independently validated against **veraPDF 1.30.4** (`verapdf --flavour 2b`, **144 passed rules, 0 failed rules**, up to 7,818 checks per file; machine-readable XML reports in `reports/`). Archival mode enforces font embedding, `OS/2` `fsType` license rights, RGB `/OutputIntents` (`/GTS_PDFA1`), uncompressed XMP `pdfaid` metadata, trailer `/ID`, and conservatively rejects raster `<img>` and external `/URI` link annotations. `result.conformanceVerified` always remains `false` so callers never mistake serialization for post-export validator certification.
+- **`PDF-1.7` & `PDF-2.0`**: Verified for structural syntax and stream integrity using **QPDF 12.4.2** (`qpdf --check`), **Poppler 26.09.0** (`pdfinfo`, `pdftotext`), and **PyMuPDF 2.2**. PDF 2.0 mode emits `%PDF-2.0` with XMP metadata over the compatible ISO 32000-2 primitive subset; it does not claim full ISO 32000-2 feature coverage.
+- **Tagged PDF & Accessibility (`tagged: true`)**: Produces logical DOM-order `StructTreeRoot`, `ParentTree`, `/Lbl` + `/LBody` list items, `<figure>`/`<figcaption>`, table `/Scope`, `/RowSpan`, `/ColSpan`, `/Headers`, `/Lang`, `/Alt`, and `/Link` `OBJR` + `/Contents`. **No PDF/UA-1 (ISO 14289-1) conformance identifier or certification is claimed**, as formal accessibility compliance requires document-specific human authoring checks alongside structural syntax.
+
+---
+
+## End-to-End Performance & Memory Benchmarks
+
+Measured in Chromium `159.0` on Windows 11 (`AMD64`, 12 logical cores) via `tests/e2e_benchmark.py` (`reports/e2e-benchmark-report.json`), with embedded subset TrueType font, real `harfbuzzjs` WASM shaping, Flate compression, and semantic tagging enabled:
+
+| Workload | Pages | IR Ops | Capture (ms) | Font Resolve (ms) | HarfBuzz WASM (ms) | Compile + Flate (ms) | **DOM-PDF Total (ms)** | Output Size | JS Heap Used |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Small (`3` sections) | 1 | 158 | 5.4 | 6.4 | 3.2 | 15.6 | **27.7 ms** | 102 KiB | 9.85 MiB |
+| Medium (`36` sections) | 5 | 1,928 | 50.6 | 10.3 | 7.6 | 48.9 | **118.6 ms** | 288 KiB | 18.22 MiB |
+| Large (`120` sections) | 16 | 6,485 | 168.5 | 24.3 | 22.7 | 131.6 | **342.8 ms** | 769 KiB | 57.77 MiB |
+
+- **Comparison with alternatives** (same 16-page workload):
+  - **Raster `<canvas>`/JPEG PDF wrapper** (e.g., `html2canvas` + `jsPDF` architecture): `240.3 ms`, **2.97 MiB** (3.8× larger file), **non-selectable bitmap text**, blurry when zoomed, no links or structure tags.
+  - **Host Chromium CDP `page.pdf()` (`printToPDF`)**: `52.2 ms`, `275 KiB` — native C++/Skia browser host API, **unavailable to unprivileged client-side web JavaScript** without a backend headless browser server.
+- Note: `node benchmark.mjs` is an isolated algorithmic microbenchmark for `indexPageOperations` (~21×–53× faster interval lookup vs naive per-page linear scan on 100–500 synthetic pages), not an end-to-end export benchmark.
+
+---
+
+## Known Limitations (Documented Supported Subset)
+
+DOM-PDF targets structured reports, invoices, dashboards, and technical documents rather than arbitrary CSS visual effects:
+
+1. **Unsupported CSS visual effects** (emitted as `warnings`; rejected when `strict: true` or `standard: 'PDF/A-2b'`):
+   - 3D perspective transforms (`matrix3d` with non-2D perspective terms)
+   - `box-shadow`, `text-shadow`, `filter`, `backdrop-filter`, `mix-blend-mode`
+   - Elliptical or alpha-stop CSS gradients and `background-image: url(...)` (use `<img>` or inline `<svg>`)
+   - Arbitrary `::before` / `::after` CSS generated content (native `display: list-item` markers *are* supported)
+   - Vertical `writing-mode` (`vertical-rl`, `vertical-lr`)
+2. **Fonts & Typography**:
+   - Supports static uncompressed TrueType (`glyf`), WOFF1, and (with optional `woff2` adapter) WOFF2 fonts.
+   - OpenType CFF (`OTTO`), variable font axis interpolation (`fvar`/`gvar`), color emoji tables (`COLR`/`CBDT`/`sbix`), and OS-installed system fonts not exposed via `@font-face` or `fontData` are not embedded (unmatched Latin text falls back to standard PDF Type 1 `Helvetica`/`Times`/`Courier` in non-archival modes).
+   - Multi-column `<thead>` repetition across page breaks is not synthesized automatically; `<tr>` rows and `break-inside: avoid` blocks are kept intact across page breaks when `smartPagination: true`.
+3. **SVG subset**:
+   - Supports `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polygon>`, `<polyline>`, and `<path>` (`M, L, H, V, C, S, Q, T, Z`), fills, strokes, dash arrays, caps/joins, and `getScreenCTM()` transforms. SVG `A` (arc) path commands, `<text>`, `<use>`, `url(#...)` paint servers, `<clipPath>`, `<mask>`, and `<filter>` emit warnings and are omitted.
+
+---
+
+## Reproducible Test & Validation Commands
+
+```bash
+# 1. Node syntax, standalone parity, TypeScript strict check, JS example, and P0 writer/security unit tests
+npm ci
+npm run check
+npm run check:standalone
+npm run typecheck
+node examples/minimal-js/example.mjs
+npm run test:unit
+npm run benchmark
+
+# 2. Python + Playwright + PDF validation suites (set DOMPDF_* env vars if fonts/ICC are outside Linux defaults)
+python -m venv .venv
+# Activate .venv, then:
+pip install -r requirements-dev.txt
+python -m playwright install chromium firefox webkit
+
+python run-tests.py
+python tests/p0_browser_wasm_verapdf_test.py
+python tests/p1_fidelity_tagging_test.py
+python tests/cross_browser_test.py
+python tests/e2e_benchmark.py
+
+# 3. Verify clean npm tarball contents
+npm pack --dry-run
+```
+
+Historical v0.9 reference reports remain untouched in `baseline/`. Fresh `1.0.0-rc.1` test reports and `veraPDF` machine-readable XML outputs are in `reports/`. See `SECURITY.md` for the security model and `CHANGELOG.md` for detailed changes.

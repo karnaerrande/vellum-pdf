@@ -1,0 +1,35 @@
+[
+  {
+    "script": "Arabic",
+    "source": "السلام عليكم",
+    "extracted": "السلام عليكم",
+    "glyphs": 11,
+    "codepoints": 12,
+    "bytes": 40348,
+    "woff1": true,
+    "woff2_hook": true,
+    "warnings": []
+  },
+  {
+    "script": "Devanagari",
+    "source": "नमस्ते दुनिया",
+    "extracted": "नमस्ते दुनिया",
+    "glyphs": 11,
+    "codepoints": 13,
+    "bytes": 31174,
+    "woff1": true,
+    "woff2_hook": true,
+    "warnings": []
+  },
+  {
+    "script": "Latin",
+    "source": "office affine",
+    "extracted": "office affine",
+    "glyphs": 9,
+    "codepoints": 13,
+    "bytes": 79331,
+    "woff1": true,
+    "woff2_hook": true,
+    "warnings": []
+  }
+]

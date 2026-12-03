@@ -19,44 +19,58 @@ DEVAN_PATH = pathlib.Path(os.environ.get('DOMPDF_DEVANAGARI_FONT', '/usr/share/f
 ICC_PATH = pathlib.Path(os.environ.get('DOMPDF_ICC', '/usr/share/color/icc/ghostscript/srgb.icc'))
 
 
-def to_woff2(ttf_bytes: bytes) -> bytes:
-    ft = TTFont(io.BytesIO(ttf_bytes))
-    ft.flavor = 'woff2'
-    buf = io.BytesIO()
-    ft.save(buf)
-    return buf.getvalue()
+def to_woff2(ttf_path: pathlib.Path) -> bytes:
+    proc = subprocess.run(
+        [
+            'node', '-e',
+            'import fs from "node:fs"; import woff2 from "wawoff2"; '
+            'const b = fs.readFileSync(process.argv[1]); '
+            'const out = await woff2.compress(b); '
+            'process.stdout.write(Buffer.from(out));',
+            str(ttf_path)
+        ],
+        cwd=str(ROOT),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True
+    )
+    return proc.stdout
 
 
 FONTS_WOFF2 = {
-    'latin.woff2': to_woff2(LATIN_PATH.read_bytes()),
-    'arabic.woff2': to_woff2(ARABIC_PATH.read_bytes()),
-    'devan.woff2': to_woff2(DEVAN_PATH.read_bytes()),
+    'latin.woff2': to_woff2(LATIN_PATH),
+    'arabic.woff2': to_woff2(ARABIC_PATH),
+    'devan.woff2': to_woff2(DEVAN_PATH),
 }
 
-# Build a clean ESM browser wrapper around wawoff2's self-contained Emscripten decompress_binding.js
-WAWOFF2_BINDING = (ROOT / 'node_modules' / 'wawoff2' / 'build' / 'decompress_binding.js').read_text(encoding='utf-8')
-WAWOFF2_ESM = f"""
-const module = {{ exports: {{}} }};
-const exports = module.exports;
-const process = {{ env: {{}}, argv: [], versions: {{}} }};
-const require = (name) => {{ throw new Error('Node builtin disabled in browser: ' + name); }};
-const __dirname = '/';
-const __filename = '/decompress_binding.js';
-(function(module, exports) {{
-{WAWOFF2_BINDING}
-}})(module, exports);
-const em = module.exports;
-const ready = em.calledRun ? Promise.resolve() : new Promise(r => {{
-  const prev = em.onRuntimeInitialized;
-  em.onRuntimeInitialized = () => {{ if (prev) prev(); r(); }};
-}});
-export async function decompress(input) {{
-  await ready;
-  const out = em.decompress(input);
+# Minimal ESM module that loads wawoff2's Emscripten decompress_binding.js in classic script context
+WAWOFF2_ESM = """
+let readyPromise = null;
+function ensureWoff2Loaded() {
+  if (readyPromise) return readyPromise;
+  readyPromise = new Promise((resolve, reject) => {
+    globalThis.Module = {
+      onRuntimeInitialized() {
+        resolve(globalThis.Module);
+      },
+      onAbort(err) {
+        reject(new Error('WOFF2 WASM aborted: ' + err));
+      }
+    };
+    const s = document.createElement('script');
+    s.src = '/node_modules/wawoff2/build/decompress_binding.js';
+    s.onerror = () => reject(new Error('Failed to load wawoff2 decompress_binding.js'));
+    document.head.appendChild(s);
+  });
+  return readyPromise;
+}
+export async function decompress(input) {
+  const mod = await ensureWoff2Loaded();
+  const out = mod.decompress(input);
   if (out === false) throw new Error('WOFF2 decompression failed');
   return out;
-}}
-export default {{ decompress }};
+}
+export default { decompress };
 """
 
 

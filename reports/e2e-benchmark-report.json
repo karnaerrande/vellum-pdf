@@ -1,0 +1,110 @@
+{
+  "environment": {
+    "os": "Windows 11 (AMD64)",
+    "cpu_count_logical": 12,
+    "python": "3.12.10",
+    "chromium": "159.0.8154.6"
+  },
+  "workloads": [
+    {
+      "workload": "small_1p",
+      "sections": 3,
+      "pages": 1,
+      "ir_operations": 158,
+      "dom_pdf_native_vector": {
+        "capture_ms_median": 5.4,
+        "resolve_fonts_ms_median": 6.4,
+        "harfbuzz_wasm_shape_ms_median": 3.2,
+        "compile_compress_ms_median": 15.6,
+        "total_ms_median": 27.7,
+        "output_bytes": 104780,
+        "js_heap_used_mb": 9.85,
+        "selectable_text": true,
+        "vector_graphics": true,
+        "tagged_structure": true,
+        "runs_in_unprivileged_browser_js": true
+      },
+      "chromium_cdp_printToPDF_reference": {
+        "total_ms_median": 7.71,
+        "output_bytes": 56308,
+        "selectable_text": true,
+        "runs_in_unprivileged_browser_js": false
+      },
+      "raster_jpeg_wrapper_reference": {
+        "total_ms_median": 71.91,
+        "output_bytes": 85033,
+        "selectable_text": false,
+        "vector_graphics": false,
+        "runs_in_unprivileged_browser_js": true
+      },
+      "driver_rss_mb": 66.63
+    },
+    {
+      "workload": "medium_8p",
+      "sections": 36,
+      "pages": 5,
+      "ir_operations": 1928,
+      "dom_pdf_native_vector": {
+        "capture_ms_median": 50.6,
+        "resolve_fonts_ms_median": 10.3,
+        "harfbuzz_wasm_shape_ms_median": 7.6,
+        "compile_compress_ms_median": 48.9,
+        "total_ms_median": 118.6,
+        "output_bytes": 294534,
+        "js_heap_used_mb": 18.22,
+        "selectable_text": true,
+        "vector_graphics": true,
+        "tagged_structure": true,
+        "runs_in_unprivileged_browser_js": true
+      },
+      "chromium_cdp_printToPDF_reference": {
+        "total_ms_median": 21.5,
+        "output_bytes": 124013,
+        "selectable_text": true,
+        "runs_in_unprivileged_browser_js": false
+      },
+      "raster_jpeg_wrapper_reference": {
+        "total_ms_median": 134.11,
+        "output_bytes": 915276,
+        "selectable_text": false,
+        "vector_graphics": false,
+        "runs_in_unprivileged_browser_js": true
+      },
+      "driver_rss_mb": 69.84
+    },
+    {
+      "workload": "large_25p",
+      "sections": 120,
+      "pages": 16,
+      "ir_operations": 6485,
+      "dom_pdf_native_vector": {
+        "capture_ms_median": 168.5,
+        "resolve_fonts_ms_median": 24.3,
+        "harfbuzz_wasm_shape_ms_median": 22.7,
+        "compile_compress_ms_median": 131.6,
+        "total_ms_median": 342.8,
+        "output_bytes": 787899,
+        "js_heap_used_mb": 57.77,
+        "selectable_text": true,
+        "vector_graphics": true,
+        "tagged_structure": true,
+        "runs_in_unprivileged_browser_js": true
+      },
+      "chromium_cdp_printToPDF_reference": {
+        "total_ms_median": 52.19,
+        "output_bytes": 281379,
+        "selectable_text": true,
+        "runs_in_unprivileged_browser_js": false
+      },
+      "raster_jpeg_wrapper_reference": {
+        "total_ms_median": 240.27,
+        "output_bytes": 3039745,
+        "selectable_text": false,
+        "vector_graphics": false,
+        "runs_in_unprivileged_browser_js": true
+      },
+      "driver_rss_mb": 79.91
+    }
+  ],
+  "comparison_methodology_notes": "DOM-PDF runs purely inside the browser tab with zero server/CDP privilege, producing selectable text, embedded subset TrueType fonts, hyperlinks, and optional structure tags. Chromium CDP printToPDF (page.pdf) is a native C++/Skia browser host API unavailable to unprivileged web JS. Raster canvas-to-PDF (simulated html2canvas+jsPDF workflow) renders the DOM to bitmap JPEG slices, losing text selectability/searchability, hyperlinks, accessibility tags, and resolution independence."
+}
