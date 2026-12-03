@@ -3,5 +3,10 @@
   "version": "0.9.0",
   "type": "module",
   "exports": "./dom-pdf.mjs",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "harfbuzzjs": "1.6.4",
+    "typescript": "7.0.2",
+    "wawoff2": "2.0.1"
+  }
 }

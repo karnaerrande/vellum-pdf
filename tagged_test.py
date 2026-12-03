@@ -1,6 +1,9 @@
 """Structural and rendering tests; not a PDF/UA validator."""
 import base64,json,pathlib,shutil,sys,re,subprocess
-import fitz
+try:
+ import pymupdf as fitz
+except ImportError:
+ import fitz
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parent
 out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'tagged-output');out.mkdir(parents=True,exist_ok=True)

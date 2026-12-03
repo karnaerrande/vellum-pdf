@@ -1,6 +1,9 @@
 """Browser and PDF structure checks, not an ISO conformance validator."""
 import base64, json, os, pathlib, shutil, subprocess, sys, xml.etree.ElementTree as ET
-import fitz
+try:
+ import pymupdf as fitz
+except ImportError:
+ import fitz
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parent
 out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'standards-output');out.mkdir(parents=True,exist_ok=True)

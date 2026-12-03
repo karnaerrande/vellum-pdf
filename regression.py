@@ -3,7 +3,11 @@ Optional DOMPDF_FONT points to a static TrueType font with Greek coverage.
 Artifacts are written to --out; the font itself is never copied there.
 """
 import argparse, base64, json, os, pathlib, shutil
-import fitz, numpy as np
+try:
+ import pymupdf as fitz
+except ImportError:
+ import fitz
+import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parent

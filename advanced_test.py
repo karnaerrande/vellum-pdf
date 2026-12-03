@@ -3,10 +3,15 @@ HarfBuzz is only the test-side shaping provider; no fonts or native binaries shi
 """
 import base64, ctypes as C, ctypes.util, io, json, os, pathlib, shutil, sys
 from fontTools.ttLib import TTFont
-import fitz
+try:
+ import pymupdf as fitz
+except ImportError:
+ import fitz
 from playwright.sync_api import sync_playwright
 P=pathlib.Path(__file__).resolve().parent; out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'advanced-output');out.mkdir(exist_ok=True,parents=True)
-hb=C.CDLL(ctypes.util.find_library('harfbuzz')); ptr=C.c_void_p; ui=C.c_uint; i=C.c_int
+hb_lib=os.environ.get('DOMPDF_HARFBUZZ_LIB') or ctypes.util.find_library('harfbuzz') or ctypes.util.find_library('libharfbuzz-0')
+if not hb_lib:raise RuntimeError('HarfBuzz shared library not found; set DOMPDF_HARFBUZZ_LIB or install libharfbuzz')
+hb=C.CDLL(hb_lib); ptr=C.c_void_p; ui=C.c_uint; i=C.c_int
 class Info(C.Structure):_fields_=[('codepoint',ui),('mask',ui),('cluster',ui),('var1',ui),('var2',ui)]
 class Pos(C.Structure):_fields_=[('x_advance',i),('y_advance',i),('x_offset',i),('y_offset',i),('var',ui)]
 def bind(n,restype,args):
@@ -27,4 +32,4 @@ with sync_playwright() as pw:
   pack=lambda b:base64.b64encode(b).decode();page.goto('about:blank');result=page.evaluate('''async ({module,woff,woff2,ttf,text,direction,glyphs})=>{const {renderPDF,decodeFont}=await import(module);const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let hook=false;await decodeFont(decode(woff2),{woff2Decoder:()=>{hook=true;return decode(ttf)}});document.body.innerHTML=`<style>@font-face{font-family:Fixture;src:url(data:font/woff;base64,${woff}) format('woff')}*{box-sizing:border-box}body{margin:0}#fixture{height:160px;padding:24px;background:white;color:#162c42;font:32px Fixture;direction:${direction}}</style><section id="fixture" lang="${direction==='rtl'?'ar':'en'}">${text}</section>`;await document.fonts.ready;let calls=[];const result=await renderPDF({source:document.querySelector('#fixture'),page:{format:[525,120],margin:0},scale:'native',shaper:args=>{calls.push({text:args.text,direction:args.direction});if(args.text!==text)throw Error('Unexpected run '+args.text);return glyphs}});return {data:Array.from(result.bytes),warnings:result.warnings,calls,hook}}''',{'module':'data:text/javascript;base64,'+pack((P/'dom-pdf.mjs').read_bytes()),'woff':pack(woff),'woff2':pack(woff2),'ttf':pack(data),'text':text,'direction':direction,'glyphs':g})
   pdf=bytes(result['data']);assert result['calls']==[{'text':text,'direction':direction}],result;assert result['hook'];assert b'/ActualText' not in pdf or b'/FlateDecode' in pdf;assert b'/FlateDecode' in pdf;d=fitz.open(stream=pdf,filetype='pdf');assert len(d)==1;ex=d[0].get_text().strip();(out/(label+'.pdf')).write_bytes(pdf);d[0].get_pixmap(matrix=fitz.Matrix(4/3,4/3)).save(out/(label+'.png'));page.locator('#fixture').screenshot(path=str(out/(label+'-browser.png')));report.append(dict(script=label,source=text,extracted=ex,glyphs=len(g),codepoints=len(text),bytes=len(pdf),woff1=True,woff2_hook=True,warnings=result['warnings']));print(report[-1]);assert ex==text,(ex,text)
  br.close()
-(out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+(out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')

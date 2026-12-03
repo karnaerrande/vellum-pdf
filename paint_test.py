@@ -1,5 +1,9 @@
 import base64, pathlib, json, shutil
-import fitz, numpy as np
+try:
+ import pymupdf as fitz
+except ImportError:
+ import fitz
+import numpy as np
 from playwright.sync_api import sync_playwright
 from PIL import Image
 root=pathlib.Path(__file__).parent
