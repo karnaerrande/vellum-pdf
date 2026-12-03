@@ -1,0 +1,6 @@
+playwright
+PyMuPDF
+Pillow
+numpy
+fonttools[woff]
+brotli

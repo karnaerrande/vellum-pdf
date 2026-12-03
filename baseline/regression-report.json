@@ -1,0 +1,42 @@
+[
+  {
+    "viewport": 390,
+    "subset": true,
+    "bytes": 84448,
+    "mean_absolute_rgb_error": 0.708,
+    "warnings": [
+      "Paint order uses local CSS phases; escaping nested stacking contexts may differ"
+    ],
+    "text_verified": true
+  },
+  {
+    "viewport": 390,
+    "subset": false,
+    "bytes": 387039,
+    "mean_absolute_rgb_error": 0.708,
+    "warnings": [
+      "Paint order uses local CSS phases; escaping nested stacking contexts may differ"
+    ],
+    "text_verified": true
+  },
+  {
+    "viewport": 900,
+    "subset": true,
+    "bytes": 84453,
+    "mean_absolute_rgb_error": 0.37,
+    "warnings": [
+      "Paint order uses local CSS phases; escaping nested stacking contexts may differ"
+    ],
+    "text_verified": true
+  },
+  {
+    "viewport": 900,
+    "subset": false,
+    "bytes": 387044,
+    "mean_absolute_rgb_error": 0.37,
+    "warnings": [
+      "Paint order uses local CSS phases; escaping nested stacking contexts may differ"
+    ],
+    "text_verified": true
+  }
+]

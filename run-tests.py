@@ -1,0 +1,19 @@
+"""Run all inherited tests, preserving reference reports. Exit nonzero on failure."""
+import pathlib, subprocess, sys, json, shutil
+root=pathlib.Path(__file__).resolve().parent
+out=root/'test-output';out.mkdir(exist_ok=True)
+# Paint fixture writes into its own source directory. Run a copy to isolate outputs.
+paint=out/'paint';paint.mkdir(exist_ok=True)
+for file in ('paint_test.py','dom-pdf.mjs'): shutil.copy2(root/file,paint/file)
+py=sys.executable
+jobs=[('syntax',['node','--check','dom-pdf.mjs']),('benchmark',['node','benchmark.mjs']),('responsive',[py,'regression.py','--out',str(out/'responsive')]),('paint',[py,str(paint/'paint_test.py')]),('fonts',[py,'font_test.py',str(out/'fonts')]),('shaping',[py,'advanced_test.py',str(out/'shaping')]),('standards',[py,'standards_test.py',str(out/'standards')]),('tagged',[py,'tagged_test.py',str(out/'tagged')])]
+results={}
+for name,cmd in jobs:
+ print('RUN',name,flush=True)
+ try:
+  p=subprocess.run(cmd,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=300)
+  (out/(name+'.log')).write_text(p.stdout,encoding='utf8');results[name]=p.returncode
+ except (OSError,subprocess.TimeoutExpired) as e:
+  (out/(name+'.log')).write_text(str(e));results[name]=-1
+ print(name, 'PASS' if results[name]==0 else 'FAIL',flush=True)
+(out/'summary.json').write_text(json.dumps(results,indent=2));sys.exit(int(any(results.values())))

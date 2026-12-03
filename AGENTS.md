@@ -1,0 +1,5 @@
+# DOM-PDF: finish v1.0
+
+Read START-HERE.md and RELEASE-GATES.md before editing. This is a real v0.9 implementation, not a request to start over. Preserve the browser-native vector-first architecture and public API. Keep the core free of mandatory runtime dependencies unless the owner explicitly changes that constraint. Optional WASM integrations are allowed. Do not ship standalone font files, credentials, or machine-specific paths in the distributable. Do not substitute screenshots, browser printToPDF, or external PDF writers for the compiler.
+
+Run the inherited tests before changing code; distinguish environment failures from defects. Add failing tests for each bug before fixing it. Keep reference artifacts separate from regenerated results. Do not claim PDF/A or PDF/UA compliance without a real validator and documented scope. Do not equate a version header, XMP identifier, mock adapter, or passing pixel fixture with compliance or universal fidelity. Finish with a reproducible release package, source, documentation, test evidence, and explicit remaining limits. If gates cannot be met, deliver a release candidate instead of silently lowering gates.

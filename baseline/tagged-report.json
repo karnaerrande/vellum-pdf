@@ -1,0 +1,37 @@
+{
+  "pages": 2,
+  "visual_pixels_identical": true,
+  "text_extraction_identical": true,
+  "structure_elements": 42,
+  "roles": [
+    "/Art",
+    "/Caption",
+    "/Document",
+    "/Figure",
+    "/H1",
+    "/H2",
+    "/L",
+    "/LBody",
+    "/LI",
+    "/Link",
+    "/P",
+    "/Sect",
+    "/Span",
+    "/TBody",
+    "/TD",
+    "/TH",
+    "/THead",
+    "/TR",
+    "/Table"
+  ],
+  "marked_content_references": 191,
+  "link_object_references": 1,
+  "parent_tree_verified": true,
+  "language_verified": true,
+  "figure_alt_verified": true,
+  "accessibility_warnings": [
+    "List markers not captured as Lbl",
+    "List markers not captured as Lbl"
+  ],
+  "pdf_ua_validated": false
+}
