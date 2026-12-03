@@ -1,10 +1,10 @@
 # Changelog
 
-All notable changes to DOM-PDF are documented in this file.
+All notable changes to **Vellum (`vellum-pdf`)** (formerly DOM-PDF) are documented in this file.
 
-## [1.0.0-rc.1] — 2026-12-03
+## [1.0.0] — 2026-12-03
 
-Release Candidate 1 completing the v1.0 engineering, security, conformance validation, real WASM adapter, rendering fidelity, TypeScript, and packaging gates. Marked `-rc.1` (`"private": true`) solely pending the project owner's explicit package license and npm package-name selection (`dom-pdf` on npm is already occupied at `0.0.4`).
+First stable open-source release under the **Vellum (`vellum-pdf`)** brand and **MIT License**, completing all P0, P1, and P2 release gates while preserving the zero-dependency vector-first architecture and public API.
 
 ### Security & Correctness (P0)
 - **All-mode `fsType` enforcement**: Enforced OpenType `OS/2` `fsType` Restricted License (`0x0002`), Bitmap-only (`0x0200`), and No-Subsetting (`0x0100`) checks across `PDF-1.7`, `PDF-2.0`, and `PDF/A-2b` (previously checked only in `PDF/A-2b`).
@@ -24,10 +24,11 @@ Release Candidate 1 completing the v1.0 engineering, security, conformance valid
 - **Semantic tagging**: Captured native CSS list markers (`disc`, `circle`, `square`, `decimal`, `alpha`, `roman`, `<ol start reversed>`, `<li value>`) as `/Lbl` + `/LBody` under `/LI`; mapped `<figure>` + `<figcaption>`, ARIA roles (`heading`, `aria-level`, `list`, `table`, etc.), and explicit `<th id>` / `<td headers>` `/Headers` associations; added `/F 4` Print flags and `/Contents` accessible labels to `/Link` annotations.
 - **Cross-browser verification**: Tested across **Chromium 159**, **Firefox 159**, and **WebKit 27.2** (including CORS font loading, viewport validation, `native`/`fit` scaling, and `CompressionStream` fallback).
 
-### Packaging, Types & Tooling (P2)
+### Branding, Packaging, Types & Open-Source Release (P2)
+- Branded as **Vellum (`vellum-pdf`)** under the **MIT License** with custom vector SVG banner (`assets/vellum-banner.svg`), `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, GitHub issue/PR templates, and `RELEASE-NOTES.md`.
 - Added complete strict TypeScript declarations (`dom-pdf.d.mts`) and verified JS/TS example projects (`examples/minimal-js`, `examples/minimal-ts`).
 - Added `scripts/build-standalone.mjs` (`--check` in CI) for deterministic `standalone.html` generation and verified parity between served `demo.html` and `file://` `standalone.html`.
 - Added end-to-end stage timing and memory benchmarks (`tests/e2e_benchmark.py`) and GitHub Actions CI (`.github/workflows/ci.yml`).
 
-## [0.9.0] — Inherited Baseline
+## [0.9.0] — Inherited Baseline (DOM-PDF)
 - Per-capture canvas text-metric caching, Range reuse, font selection memoization, single-pass font grouping, and interval page-operation indexing (`indexPageOperations`).

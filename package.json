@@ -1,7 +1,8 @@
 {
-  "name": "dom-pdf-experimental",
-  "version": "1.0.0-rc.1",
-  "description": "Zero-dependency browser-native vector HTML/CSS-to-PDF compiler with optional HarfBuzzJS and WOFF2 WASM adapters",
+  "name": "vellum-pdf",
+  "version": "1.0.0",
+  "description": "Vellum — Zero-dependency browser-native HTML/CSS-to-PDF vector compiler with optional HarfBuzzJS and WOFF2 WASM adapters",
+  "license": "MIT",
   "type": "module",
   "main": "./dom-pdf.mjs",
   "types": "./dom-pdf.d.mts",
@@ -16,6 +17,7 @@
     }
   },
   "files": [
+    "LICENSE",
     "dom-pdf.mjs",
     "dom-pdf.d.mts",
     "README.md",
@@ -25,7 +27,7 @@
   "engines": {
     "node": ">=20.0.0"
   },
-  "private": true,
+  "private": false,
   "peerDependencies": {
     "harfbuzzjs": "^1.0.0",
     "wawoff2": "^2.0.0"
@@ -48,16 +50,18 @@
     "test": "npm run check && npm run check:standalone && npm run typecheck && npm run test:unit && python run-tests.py"
   },
   "keywords": [
+    "vellum",
     "pdf",
     "html-to-pdf",
-    "dom",
-    "css",
-    "vector",
+    "dom-to-pdf",
+    "vector-pdf",
     "browser",
+    "css",
     "pdf-a",
     "tagged-pdf",
     "harfbuzz",
-    "woff2"
+    "woff2",
+    "zero-dependency"
   ],
   "devDependencies": {
     "harfbuzzjs": "1.6.4",

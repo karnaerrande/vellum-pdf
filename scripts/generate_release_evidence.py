@@ -52,7 +52,10 @@ def main():
     pdfinfo_bin = shutil.which('pdfinfo')
 
     manifest = {
-        'release_version': '1.0.0-rc.1',
+        'package_name': 'vellum-pdf',
+        'brand': 'Vellum',
+        'release_version': '1.0.0',
+        'license': 'MIT',
         'platform': f'{platform.system()} {platform.release()} ({platform.machine()})',
         'tools': {
             'node': cmd_out(['node', '-v']),

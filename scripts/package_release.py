@@ -18,9 +18,11 @@ def sh(cmd: list[str], cwd: pathlib.Path = ROOT) -> str:
 
 def main():
     pkg = json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))
+    pkg_name = pkg['name']
     version = pkg['version']
     assert pkg.get('dependencies') is None, 'Core package must remain zero-dependency (no runtime dependencies)'
-    assert pkg.get('private') is True, 'Package must remain private until owner selects license and package name'
+    assert pkg.get('license') == 'MIT', 'Expected MIT license in package.json'
+    assert (ROOT / 'LICENSE').is_file(), 'Expected LICENSE file in repository root'
 
     print('1. Checking baseline/ integrity...')
     diff_baseline = sh(['git', 'diff', '--name-only', '6a1526c', '--', 'baseline'])
@@ -62,18 +64,18 @@ def main():
 
         # Runtime ESM verification
         (tmp_dir / 'verify.mjs').write_text(
-            """
+            f"""
             import assert from 'node:assert/strict';
-            import { compilePDF, compilePDFAsync, indexPageOperations } from 'dom-pdf-experimental';
-            const ir = {
+            import {{ compilePDF, compilePDFAsync, indexPageOperations }} from '{pkg_name}';
+            const ir = {{
               width: 300,
               height: 200,
-              ops: [{ type: 'text', x: 20, y: 20, w: 80, h: 18, baseline: 34, size: 14, value: 'Packed Tarball OK', font: 'Helvetica', color: [0, 0, 0, 1], clips: [] }],
+              ops: [{{ type: 'text', x: 20, y: 20, w: 80, h: 18, baseline: 34, size: 14, value: 'Packed Tarball OK', font: 'Helvetica', color: [0, 0, 0, 1], clips: [] }}],
               warnings: []
-            };
+            }};
             assert.equal(indexPageOperations(ir.ops, [[0, 200]])[0].length, 1);
-            const syncRes = compilePDF(ir, { metadata: { title: 'Tarball Verify' } });
-            const asyncRes = await compilePDFAsync(ir, { compress: true });
+            const syncRes = compilePDF(ir, {{ metadata: {{ title: 'Tarball Verify' }} }});
+            const asyncRes = await compilePDFAsync(ir, {{ compress: true }});
             assert.equal(syncRes.pages, 1);
             assert.equal(asyncRes.conformanceVerified, false);
             assert.ok(asyncRes.bytes.byteLength > 200);
@@ -85,12 +87,12 @@ def main():
 
         # TypeScript package-exports verification using workspace tsc binary against tmp_dir
         (tmp_dir / 'verify.ts').write_text(
-            """
-            import { renderPDF, compilePDF, type DocumentIR, type RenderPDFResult } from 'dom-pdf-experimental';
-            export function checkTypes(ir: DocumentIR): RenderPDFResult {
+            f"""
+            import {{ renderPDF, compilePDF, type DocumentIR, type RenderPDFResult }} from '{pkg_name}';
+            export function checkTypes(ir: DocumentIR): RenderPDFResult {{
               void renderPDF;
-              return compilePDF(ir, { standard: 'PDF-1.7', scale: 'fit' });
-            }
+              return compilePDF(ir, {{ standard: 'PDF-1.7', scale: 'fit' }});
+            }}
             """,
             encoding='utf-8'
         )
@@ -113,7 +115,7 @@ def main():
         print('Fresh project TypeScript package resolution OK')
 
     print('5. Building clean source archive ZIP and auditing every file for font/ICC/path hygiene...')
-    zip_name = f'dom-pdf-{version}-source.zip'
+    zip_name = f'{pkg_name}-{version}-source.zip'
     zip_path = ROOT / zip_name
     if zip_path.exists():
         zip_path.unlink()
@@ -134,12 +136,14 @@ def main():
                 txt = path.read_text(encoding='utf-8')
                 m = MACHINE_PATH_RE.search(txt)
                 assert not m, f'Machine-specific path ({m.group(0)!r}) found in {rel}'
-            arcname = f'dom-pdf-{version}/{rel.as_posix()}'
+            arcname = f'{pkg_name}-{version}/{rel.as_posix()}'
             zf.write(path, arcname)
             zip_entries.append(arcname)
 
     summary = {
+        'package_name': pkg_name,
         'version': version,
+        'license': pkg['license'],
         'npm_tarball': tgz_path.name,
         'npm_tarball_bytes': tgz_path.stat().st_size,
         'npm_tarball_files': tgz_names,
@@ -161,7 +165,7 @@ def main():
                 continue
             if path.name.endswith('.tgz') or path.name.endswith('.zip'):
                 continue
-            zf.write(path, f'dom-pdf-{version}/{rel.as_posix()}')
+            zf.write(path, f'{pkg_name}-{version}/{rel.as_posix()}')
     summary['source_zip_bytes'] = zip_path.stat().st_size
     (ROOT / 'reports' / 'packaging-report.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
     print(json.dumps(summary, indent=2))

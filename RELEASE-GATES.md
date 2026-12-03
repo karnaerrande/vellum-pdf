@@ -1,4 +1,4 @@
-# v1.0 release gates and prioritized backlog — Status (`1.0.0-rc.1`)
+# v1.0 release gates and prioritized backlog — Status (`vellum-pdf` `1.0.0`)
 
 ## P0 — correctness, reproducibility, safety
 - [x] Run all inherited tests on clean checkout, fix environment portability, record tool versions and font fixture hashes, separate old reports from new results. Pin dev dependencies or produce lockfile. CI runs syntax, unit and browser integration tests.
@@ -25,11 +25,11 @@
 ## P2 — distributable and usability
 - [x] Complete API reference with accurate TypeScript declarations for all public exports, IR, options, callbacks, warnings and result. Include minimal JS and TS import examples; type-check example projects. Preserve backward compatibility unless documented migration is required.
   - *Evidence*: `dom-pdf.d.mts`, `examples/minimal-js/example.mjs`, `examples/minimal-ts/example.ts`, verified via `npm run typecheck` (`tsc --strict --noEmit`).
-- [ ] npm metadata, exports, types, files allowlist, README, CHANGELOG, explicit license decision by owner, package name availability check, build/test scripts. Keep tests and samples in source ZIP but exclude them from npm runtime tarball unless needed. Run npm pack --dry-run and install packed tarball in a fresh project. Do not publish without owner approval.
-  - *Status*: All technical packaging items (`exports`, `types`, `files` allowlist, `README.md`, `CHANGELOG.md`, `SECURITY.md`, scripts, `npm pack`, fresh external project tarball installation & type-check, and npm name check confirming `dom-pdf` is already occupied at `0.0.4`) are **complete**. **Blocked only on explicit owner decision for software license and final public npm package name** — therefore delivered honestly as **`1.0.0-rc.1`** with `"private": true` and unpublished.
+- [x] npm metadata, exports, types, files allowlist, README, CHANGELOG, explicit license decision by owner, package name availability check, build/test scripts. Keep tests and samples in source ZIP but exclude them from npm runtime tarball unless needed. Run npm pack --dry-run and install packed tarball in a fresh project. Do not publish without owner approval.
+  - *Evidence*: Owner selected **MIT License** (`LICENSE`) and **Vellum (`vellum-pdf`)** (verified available on npm). Complete `package.json` (`version: "1.0.0"`, `license: "MIT"`, `private: false`, `exports`, `types`, `files` allowlist, zero runtime `dependencies`), fresh isolated consumer project install + ESM & TypeScript check verified in `scripts/package_release.py` (`reports/packaging-report.json`). Not published remotely.
 - [x] Regenerate standalone demo from source automatically; test direct file opening and served demo. Add a representative multi-page report fixture and output samples; no standalone font binaries in deliverables.
   - *Evidence*: Automated via `scripts/build-standalone.mjs` (`--check`), verified `file://` vs HTTP parity in `tests/cross_browser_test.py`, multi-page fixture at `fixtures/multipage-report.html` → `sample-multipage-report.pdf`.
 - [x] End-to-end performance and memory benchmarks (capture, resolve, shape, compile, total; document size and machine/browser versions). Compare with established alternatives using equivalent output requirements; distinguish native text/vector from raster output. Avoid marketing extrapolation from the page index microbenchmark.
   - *Evidence*: `tests/e2e_benchmark.py` → `reports/e2e-benchmark-report.json`, documented in `README.md`.
 - [x] Produce final clean source ZIP, npm tarball, reproducible test commands, fresh JSON/validator reports, compatibility matrix, known limitations and release notes. Release candidate if mandatory correctness/safety/package gates are unmet. Scope optional features honestly; no universal HTML fidelity or ISO certification claim without evidence.
-  - *Evidence*: Delivered `dom-pdf-1.0.0-rc.1-source.zip` and `dom-pdf-experimental-1.0.0-rc.1.tgz`, verified free of standalone font/ICC binaries and machine-specific paths.
+  - *Evidence*: Delivered `vellum-pdf-1.0.0-source.zip` and `vellum-pdf-1.0.0.tgz`, verified free of standalone font/ICC binaries and machine-specific paths.

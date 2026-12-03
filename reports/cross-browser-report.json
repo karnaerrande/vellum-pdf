@@ -9,8 +9,8 @@
       "viewport_validation": true,
       "cors_font_fetch": true,
       "compression_fallback_verified": true,
-      "native_pdf_bytes": 89548,
-      "fit_pdf_bytes": 85036,
+      "native_pdf_bytes": 89555,
+      "fit_pdf_bytes": 85043,
       "mean_absolute_rgb_error": 2.161,
       "warnings": []
     },
@@ -23,8 +23,8 @@
       "viewport_validation": true,
       "cors_font_fetch": true,
       "compression_fallback_verified": true,
-      "native_pdf_bytes": 90956,
-      "fit_pdf_bytes": 86436,
+      "native_pdf_bytes": 90963,
+      "fit_pdf_bytes": 86443,
       "mean_absolute_rgb_error": 1.372,
       "warnings": []
     },
@@ -37,8 +37,8 @@
       "viewport_validation": true,
       "cors_font_fetch": true,
       "compression_fallback_verified": true,
-      "native_pdf_bytes": 90886,
-      "fit_pdf_bytes": 86370,
+      "native_pdf_bytes": 90893,
+      "fit_pdf_bytes": 86377,
       "mean_absolute_rgb_error": 5.809,
       "warnings": []
     }
@@ -46,11 +46,11 @@
   "standalone_demo": {
     "served_demo": {
       "pages": 1,
-      "len": 7619
+      "len": 7626
     },
     "direct_file_standalone": {
       "pages": 1,
-      "len": 7619
+      "len": 7626
     },
     "parity_verified": true
   }

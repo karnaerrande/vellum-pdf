@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" role="img" aria-label="Vellum — Browser-native vector HTML/CSS-to-PDF compiler">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f293d"/>
+      <stop offset="55%" stop-color="#183c56"/>
+      <stop offset="100%" stop-color="#1f5d70"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fcfaf4"/>
+      <stop offset="100%" stop-color="#ede6d6"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f2b84b"/>
+      <stop offset="100%" stop-color="#d48920"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Card frame -->
+  <rect x="0" y="0" width="960" height="240" rx="18" fill="url(#bg)"/>
+  <g opacity="0.12" stroke="#9fd3e6" stroke-width="1">
+    <line x1="0" y1="60" x2="960" y2="60"/>
+    <line x1="0" y1="120" x2="960" y2="120"/>
+    <line x1="0" y1="180" x2="960" y2="180"/>
+    <line x1="240" y1="0" x2="240" y2="240"/>
+    <line x1="480" y1="0" x2="480" y2="240"/>
+    <line x1="720" y1="0" x2="720" y2="240"/>
+  </g>
+
+  <!-- Vector Emblem: folded archival vellum sheet + crisp nib/vector V -->
+  <g transform="translate(64, 42)">
+    <!-- Back sheet shadow -->
+    <rect x="14" y="14" width="112" height="136" rx="12" fill="#091a28" opacity="0.45"/>
+    <!-- Main parchment sheet -->
+    <path d="M12 6 H96 L124 34 V142 A10 10 0 0 1 114 152 H12 A10 10 0 0 1 2 142 V16 A10 10 0 0 1 12 6 Z" fill="url(#sheet)"/>
+    <!-- Folded corner -->
+    <path d="M96 6 V26 A8 8 0 0 0 104 34 H124 Z" fill="#d9cfb8"/>
+    <!-- Architectural vector V glyph -->
+    <path d="M32 46 L60 116 L88 46" fill="none" stroke="#183c56" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Gold vector anchor nodes & tangent -->
+    <line x1="32" y1="46" x2="88" y2="46" stroke="url(#gold)" stroke-width="2" stroke-dasharray="4 4"/>
+    <circle cx="32" cy="46" r="5" fill="url(#gold)"/>
+    <circle cx="88" cy="46" r="5" fill="url(#gold)"/>
+    <circle cx="60" cy="116" r="6" fill="url(#gold)"/>
+    <!-- Bottom vector rule -->
+    <rect x="28" y="130" width="64" height="5" rx="2.5" fill="#236d82" opacity="0.65"/>
+  </g>
+
+  <!-- Wordmark & Tagline -->
+  <g transform="translate(232, 0)">
+    <text x="0" y="106" font-family="Georgia, 'Times New Roman', serif" font-size="64" font-weight="700" letter-spacing="1.5" fill="#fcfaf4">Vellum</text>
+    <rect x="242" y="66" width="118" height="32" rx="16" fill="#236d82" stroke="#6db3c8" stroke-width="1.2"/>
+    <text x="301" y="87" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#fcfaf4">vellum-pdf</text>
+
+    <text x="2" y="144" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" fill="#d7eaf2">
+      Browser-native HTML/CSS-to-PDF vector compiler.
+    </text>
+
+    <!-- Feature pills -->
+    <g transform="translate(0, 168)" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">
+      <rect x="0" y="0" width="152" height="28" rx="14" fill="#102a3d" stroke="#4f8fa6"/>
+      <text x="76" y="18.5" text-anchor="middle" fill="#e6f3f7">Zero Dependencies</text>
+
+      <rect x="164" y="0" width="174" height="28" rx="14" fill="#102a3d" stroke="#4f8fa6"/>
+      <text x="251" y="18.5" text-anchor="middle" fill="#e6f3f7">Native Vector &amp; Text</text>
+
+      <rect x="350" y="0" width="174" height="28" rx="14" fill="#102a3d" stroke="#e5a030"/>
+      <text x="437" y="18.5" text-anchor="middle" fill="#f7d58b">PDF/A-2b veraPDF</text>
+
+      <rect x="536" y="0" width="144" height="28" rx="14" fill="#102a3d" stroke="#4f8fa6"/>
+      <text x="608" y="18.5" text-anchor="middle" fill="#e6f3f7">Tagged PDF</text>
+    </g>
+  </g>
+</svg>

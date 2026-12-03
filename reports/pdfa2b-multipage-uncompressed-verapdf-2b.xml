@@ -7,19 +7,19 @@
   </buildInformation>
   <jobs>
     <job>
-      <item size="1012985">
+      <item size="1012992">
         <name>test-output\p0-browser\pdfa2b-multipage-uncompressed.pdf</name>
       </item>
       <validationReport jobEndStatus="normal" profileName="PDF/A-2b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
         <details passedRules="144" failedRules="0" passedChecks="7421" failedChecks="0"></details>
       </validationReport>
-      <duration start="1796324405932" finish="1796324406393">00:00:00.461</duration>
+      <duration start="1796327964268" finish="1796327964787">00:00:00.519</duration>
     </job>
   </jobs>
   <batchSummary totalJobs="1" failedToParse="0" encrypted="0" outOfMemory="0" veraExceptions="0">
     <validationReports compliant="1" nonCompliant="0" failedJobs="0">1</validationReports>
     <featureReports failedJobs="0">0</featureReports>
     <repairReports failedJobs="0">0</repairReports>
-    <duration start="1796324405882" finish="1796324406415">00:00:00.533</duration>
+    <duration start="1796327964209" finish="1796327964808">00:00:00.599</duration>
   </batchSummary>
 </report>

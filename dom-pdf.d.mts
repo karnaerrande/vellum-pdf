@@ -1,6 +1,6 @@
 /**
- * TypeScript declarations for DOM-PDF — Browser-native vector HTML/CSS-to-PDF compiler.
- * Zero mandatory runtime dependencies.
+ * TypeScript declarations for Vellum (`vellum-pdf`) v1.0.0 — Browser-native vector HTML/CSS-to-PDF compiler.
+ * MIT License. Zero mandatory runtime dependencies.
  */
 
 export type BinaryData = Uint8Array | ArrayBuffer | ArrayBufferView;

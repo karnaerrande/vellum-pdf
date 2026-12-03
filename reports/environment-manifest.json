@@ -1,5 +1,8 @@
 {
-  "release_version": "1.0.0-rc.1",
+  "package_name": "vellum-pdf",
+  "brand": "Vellum",
+  "release_version": "1.0.0",
+  "license": "MIT",
   "platform": "Windows 11 (AMD64)",
   "tools": {
     "node": "v24.16.0",
