@@ -62,11 +62,16 @@ def main():
         )
         sh(['npm', 'install', '--no-audit', '--no-fund', str(tgz_path)], cwd=tmp_dir)
 
-        # Runtime ESM verification
+        # Runtime ESM verification (root export, subpath export, and package.json export)
         (tmp_dir / 'verify.mjs').write_text(
             f"""
             import assert from 'node:assert/strict';
             import {{ compilePDF, compilePDFAsync, indexPageOperations }} from '{pkg_name}';
+            import {{ compilePDF as compileSubpath }} from '{pkg_name}/dom-pdf.mjs';
+            import pkgMeta from '{pkg_name}/package.json' with {{ type: 'json' }};
+            assert.equal(compilePDF, compileSubpath);
+            assert.equal(pkgMeta.name, '{pkg_name}');
+            assert.equal(pkgMeta.version, '{version}');
             const ir = {{
               width: 300,
               height: 200,
@@ -79,40 +84,47 @@ def main():
             assert.equal(syncRes.pages, 1);
             assert.equal(asyncRes.conformanceVerified, false);
             assert.ok(asyncRes.bytes.byteLength > 200);
-            console.log('Fresh project runtime import OK:', asyncRes.bytes.byteLength, 'bytes');
+            console.log('Fresh project runtime import OK (root + subpath + package.json):', asyncRes.bytes.byteLength, 'bytes');
             """,
             encoding='utf-8'
         )
         print(sh(['node', 'verify.mjs'], cwd=tmp_dir).strip())
 
-        # TypeScript package-exports verification using workspace tsc binary against tmp_dir
+        # TypeScript package-exports verification under BOTH NodeNext and Bundler resolution modes
         (tmp_dir / 'verify.ts').write_text(
             f"""
             import {{ renderPDF, compilePDF, type DocumentIR, type RenderPDFResult }} from '{pkg_name}';
-            export function checkTypes(ir: DocumentIR): RenderPDFResult {{
+            import {{ compilePDFAsync }} from '{pkg_name}/dom-pdf.mjs';
+            export async function checkTypes(ir: DocumentIR): Promise<RenderPDFResult> {{
               void renderPDF;
-              return compilePDF(ir, {{ standard: 'PDF-1.7', scale: 'fit' }});
+              void compilePDF(ir, {{ standard: 'PDF-1.7', scale: 'fit' }});
+              return compilePDFAsync(ir, {{ standard: 'PDF-2.0', compress: true }});
             }}
             """,
             encoding='utf-8'
         )
-        (tmp_dir / 'tsconfig.json').write_text(
-            json.dumps({
-                'compilerOptions': {
-                    'target': 'ES2022',
-                    'module': 'NodeNext',
-                    'moduleResolution': 'NodeNext',
-                    'lib': ['ES2023', 'DOM'],
-                    'strict': True,
-                    'noEmit': True
-                },
-                'include': ['verify.ts']
-            }, indent=2),
-            encoding='utf-8'
-        )
         tsc_bin = ROOT / 'node_modules' / '.bin' / ('tsc.cmd' if os.name == 'nt' else 'tsc')
-        sh([str(tsc_bin), '-p', str(tmp_dir / 'tsconfig.json')], cwd=tmp_dir)
-        print('Fresh project TypeScript package resolution OK')
+        for mode_name, mod_opt, res_opt in [
+            ('NodeNext', 'NodeNext', 'NodeNext'),
+            ('Bundler', 'ESNext', 'Bundler')
+        ]:
+            cfg_path = tmp_dir / f'tsconfig.{mode_name}.json'
+            cfg_path.write_text(
+                json.dumps({
+                    'compilerOptions': {
+                        'target': 'ES2022',
+                        'module': mod_opt,
+                        'moduleResolution': res_opt,
+                        'lib': ['ES2023', 'DOM'],
+                        'strict': True,
+                        'noEmit': True
+                    },
+                    'include': ['verify.ts']
+                }, indent=2),
+                encoding='utf-8'
+            )
+            sh([str(tsc_bin), '-p', str(cfg_path)], cwd=tmp_dir)
+            print(f'Fresh project TypeScript ({mode_name}) resolution OK')
 
     print('5. Building clean source archive ZIP and auditing every file for font/ICC/path hygiene...')
     zip_name = f'{pkg_name}-{version}-source.zip'

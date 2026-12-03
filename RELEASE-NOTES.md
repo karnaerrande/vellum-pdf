@@ -28,15 +28,13 @@
 
 ## Publishing Checklist (for Repository Maintainer)
 
-1. Create the GitHub repository and push `main` + tag `v1.0.0`:
+1. Push `main` and tag `v1.0.0` to GitHub (`https://github.com/karnaerrande/vellum-pdf`):
    ```bash
-   git remote add origin https://github.com/<your-username>/vellum-pdf.git
    git push -u origin main
-   git tag -a v1.0.0 -m "Vellum v1.0.0"
    git push origin v1.0.0
    ```
-2. Create a GitHub Release for `v1.0.0` using this file as the release body and attach `vellum-pdf-1.0.0-source.zip` and `vellum-pdf-1.0.0.tgz`.
-3. Optionally publish to npm (`vellum-pdf` verified available on npm):
+2. Publish to npm directly from your authenticated terminal (`npm whoami` → `kerrande`):
    ```bash
    npm publish --access public
    ```
+   Or publish automatically with OIDC Sigstore provenance via `.github/workflows/publish.yml` by adding an `NPM_TOKEN` repository secret and publishing the `v1.0.0` GitHub Release.
