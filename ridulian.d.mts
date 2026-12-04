@@ -329,6 +329,23 @@ export interface ResolveFontsOptions {
   fallbackFonts?: string[];
 }
 
+export interface RunningHeaderFooterOptions {
+  /** Text template supporting `{page}` and `{pages}` tokens (e.g. `"Page {page} of {pages}"`). */
+  text: string;
+  /** Horizontal alignment within printable margins (default: `'center'`). */
+  align?: 'left' | 'center' | 'right';
+  /** Font size in PDF points (default: `9`). */
+  fontSize?: number;
+  /** Font key from `fontData` or standard Type 1 font name (default: `'Helvetica'`). */
+  font?: string;
+  /** Text color as CSS `#rrggbb`/`rgb(...)` string or normalized `[r, g, b]` tuple. */
+  color?: string | [r: number, g: number, b: number];
+  /** Vertical inset from page edge in PDF points (default: `Math.max(8, margin * 0.45)`). */
+  offset?: number;
+  /** Omit header/footer on page 1 (default: `false`). */
+  skipFirstPage?: boolean;
+}
+
 export interface CompilePDFOptions {
   page?: PageOptions;
   scale?: ScaleMode;
@@ -342,6 +359,10 @@ export interface CompilePDFOptions {
   documentId?: string;
   tagged?: boolean;
   language?: string;
+  /** Opt-in running page header supporting `{page}` and `{pages}` tokens. */
+  header?: string | RunningHeaderFooterOptions;
+  /** Opt-in running page footer supporting `{page}` and `{pages}` tokens. */
+  footer?: string | RunningHeaderFooterOptions;
   maxPages?: number;
   maxOperations?: number;
 }

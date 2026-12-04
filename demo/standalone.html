@@ -2930,11 +2930,40 @@ function validateOp(o) {
   }
 }
 
+function normalizeRunningBand(spec, defaultMargin) {
+  if (!spec) return null;
+  const obj = typeof spec === 'string' ? { text: spec } : spec;
+  if (typeof obj !== 'object' || typeof obj.text !== 'string' || !obj.text.length) {
+    throw Error('Running header/footer requires a non-empty text string');
+  }
+  const align = obj.align ?? 'center';
+  if (!['left', 'center', 'right'].includes(align)) throw Error('Invalid header/footer align: ' + align);
+  const fontSize = obj.fontSize ?? 9;
+  if (!Number.isFinite(fontSize) || fontSize <= 0 || fontSize > 72) throw Error('Invalid header/footer fontSize');
+  const fontKey = obj.font ?? 'Helvetica';
+  let rgbColor = [0.35, 0.42, 0.48];
+  if (Array.isArray(obj.color) && obj.color.length >= 3 && obj.color.slice(0, 3).every(Number.isFinite)) {
+    rgbColor = obj.color.slice(0, 3).map(v => Math.max(0, Math.min(1, v)));
+  } else if (typeof obj.color === 'string') {
+    const hexM = obj.color.trim().match(/^#([0-9a-f]{6})$/i);
+    if (hexM) {
+      const h = hexM[1];
+      rgbColor = [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+    } else {
+      const parsed = color(obj.color);
+      if (parsed[3]) rgbColor = parsed.slice(0, 3);
+    }
+  }
+  const offset = obj.offset ?? Math.max(8, defaultMargin * 0.45);
+  if (!Number.isFinite(offset) || offset < 0) throw Error('Invalid header/footer offset');
+  return { text: obj.text, align, fontSize, font: fontKey, color: rgbColor, offset, skipFirstPage: Boolean(obj.skipFirstPage) };
+}
+
 /**
  * Synchronously compile a DocumentIR into an uncompressed native PDF binary.
  *
  * @param {object} ir Captured DocumentIR.
- * @param {object} [options] PDF page, scale, standard, metadata, tagging, fontData, and limit options.
+ * @param {object} [options] PDF page, scale, standard, metadata, tagging, fontData, header, footer, and limit options.
  * @returns {object} RenderPDFResult containing bytes, blob, pages, warnings, and download().
  */
 export function compilePDF(
@@ -2952,6 +2981,8 @@ export function compilePDF(
     documentId,
     tagged = false,
     language,
+    header,
+    footer,
     maxPages = MAX_DEFAULT_PAGES,
     maxOperations = MAX_DEFAULT_OPS,
     _deferCompression = false
@@ -3006,6 +3037,19 @@ export function compilePDF(
     textByFont.get(o.font).push(o);
   }
 
+  const headerCfg = normalizeRunningBand(header, m);
+  const footerCfg = normalizeRunningBand(footer, m);
+  const bandText = (cfg, pageNum) =>
+    cfg.text.replace(/\{page\}/g, String(pageNum)).replace(/\{pages\}/g, String(count));
+  for (const cfg of [headerCfg, footerCfg]) {
+    if (!cfg) continue;
+    for (let i = 0; i < count; i++) {
+      if (cfg.skipFirstPage && i === 0) continue;
+      if (!textByFont.has(cfg.font)) textByFont.set(cfg.font, []);
+      textByFont.get(cfg.font).push({ value: bandText(cfg, i + 1), font: cfg.font });
+    }
+  }
+
   for (const [key, input] of Object.entries(fontData || {})) {
     const runs = textByFont.get(key) || [];
     const values = runs.map(o => o.value);
@@ -3027,7 +3071,12 @@ export function compilePDF(
       if (o.type === 'group') checkArchivalOps(o.ops);
     }
   }
-  if (settings.archival) checkArchivalOps(ir.ops);
+  if (settings.archival) {
+    checkArchivalOps(ir.ops);
+    for (const cfg of [headerCfg, footerCfg]) {
+      if (cfg && !embedded.has(cfg.font)) throw Error('PDF/A requires embedded font: ' + cfg.font);
+    }
+  }
 
   const fnt = key => {
     if (!embedded.has(key) && !STANDARD_TYPE1_FONTS.has(key)) {
@@ -3216,6 +3265,27 @@ export function compilePDF(
     const ann = [];
     renderOpsIntoStream(pageOps[i], i, top, bot, cmd, marks[i], ann);
     cmd.push('Q');
+
+    // Optional opt-in running header & footer in PDF page coordinates
+    for (const [kind, cfg] of [['Header', headerCfg], ['Footer', footerCfg]]) {
+      if (!cfg || (cfg.skipFirstPage && i === 0)) continue;
+      const label = bandText(cfg, i + 1);
+      const estWidth = label.length * cfg.fontSize * 0.52;
+      const bx =
+        cfg.align === 'left'
+          ? m
+          : cfg.align === 'right'
+            ? Math.max(m, pw - m - estWidth)
+            : Math.max(m, (pw - estWidth) / 2);
+      const by = kind === 'Header' ? ph - cfg.offset - cfg.fontSize * 0.8 : cfg.offset;
+      const encoded = embedded.has(cfg.font) ? embedded.get(cfg.font).encode(label) : textHex(label, warn);
+      if (tagged) cmd.push(`/Artifact << /Type /Pagination /Subtype /${kind} >> BDC`);
+      cmd.push(
+        `q /${alpha(1)} gs ${rgb(cfg.color)} rg BT /${fnt(cfg.font)} ${n(cfg.fontSize)} Tf 1 0 0 1 ${n(bx)} ${n(by)} Tm <${encoded}> Tj ET Q`
+      );
+      if (tagged) cmd.push('EMC');
+    }
+
     const stream = w.stream(ascii(cmd.join('\n')));
     pageDrafts.push({ i, stream, ann });
   }
@@ -3351,6 +3421,8 @@ export async function renderPDF({
   documentId,
   tagged = false,
   language,
+  header,
+  footer,
   maxPages,
   maxOperations
 } = {}) {
@@ -3391,6 +3463,8 @@ export async function renderPDF({
     documentId,
     tagged,
     language,
+    header,
+    footer,
     maxPages,
     maxOperations
   });

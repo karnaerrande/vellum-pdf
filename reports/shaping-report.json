@@ -5,7 +5,7 @@
     "extracted": "السلام عليكم",
     "glyphs": 11,
     "codepoints": 12,
-    "bytes": 40355,
+    "bytes": 40359,
     "woff1": true,
     "woff2_hook": true,
     "warnings": []
@@ -16,7 +16,7 @@
     "extracted": "नमस्ते दुनिया",
     "glyphs": 11,
     "codepoints": 13,
-    "bytes": 31182,
+    "bytes": 31186,
     "woff1": true,
     "woff2_hook": true,
     "warnings": []
@@ -27,7 +27,7 @@
     "extracted": "office affine",
     "glyphs": 9,
     "codepoints": 13,
-    "bytes": 79338,
+    "bytes": 79342,
     "woff1": true,
     "woff2_hook": true,
     "warnings": []

@@ -66,7 +66,7 @@
     "build": "npm run build:bundle && npm run build:standalone",
     "check": "node --check ridulian.mjs && node --check src/index.mjs",
     "typecheck": "tsc -p examples/minimal-ts/tsconfig.json",
-    "test:unit": "node --test tests/p0_writer_security_test.mjs tests/bundle_exports_test.mjs",
+    "test:unit": "node --test tests/p0_writer_security_test.mjs tests/bundle_exports_test.mjs tests/running_header_footer_test.mjs",
     "benchmark": "node bench/benchmark.mjs",
     "prepublishOnly": "npm run check && npm run check:bundle && npm run check:standalone && npm run typecheck && npm run test:unit",
     "test": "npm run check && npm run check:bundle && npm run check:standalone && npm run typecheck && npm run test:unit && python tests/run-tests.py"

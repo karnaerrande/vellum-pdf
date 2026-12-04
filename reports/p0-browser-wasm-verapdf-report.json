@@ -8,7 +8,7 @@
       "case": "Arabic_WASM",
       "extracted": "السلام عليكم",
       "mae": 0.377,
-      "bytes": 40358,
+      "bytes": 40362,
       "warnings": [],
       "qpdf": "ok"
     },
@@ -16,7 +16,7 @@
       "case": "Devanagari_WASM",
       "extracted": "नमस्ते दुनिया",
       "mae": 0.434,
-      "bytes": 31195,
+      "bytes": 31199,
       "warnings": [],
       "qpdf": "ok"
     },
@@ -24,7 +24,7 @@
       "case": "Latin_Ligatures_WASM",
       "extracted": "office affine",
       "mae": 0.682,
-      "bytes": 79342,
+      "bytes": 79346,
       "warnings": [],
       "qpdf": "ok"
     },
@@ -32,7 +32,7 @@
       "case": "Mixed_Direction_Bidi_WASM",
       "extracted": "Order: السلام عليكم 2026",
       "mae": 2.168,
-      "bytes": 80945,
+      "bytes": 80949,
       "warnings": [],
       "qpdf": "ok"
     },
@@ -40,7 +40,7 @@
       "case": "Missing_Glyph_WASM",
       "extracted": "Hello 🫸",
       "mae": 0.991,
-      "bytes": 78458,
+      "bytes": 78462,
       "warnings": [
         "No single embedded font covers all characters in run: Hello 🫸",
         "Font Face0 missing U+1faf8",
@@ -50,7 +50,7 @@
     }
   ],
   "edge_cases": {
-    "bytes": 2937,
+    "bytes": 2941,
     "warnings": [
       "Image unavailable or cross-origin canvas blocked",
       "Unsafe or unsupported link scheme omitted",
@@ -67,7 +67,7 @@
       "failedChecks": 0,
       "failures": [],
       "pages": 2,
-      "bytes": 123132,
+      "bytes": 123136,
       "qpdf": "ok"
     },
     "pdfa2b-multipage-uncompressed": {
@@ -78,7 +78,7 @@
       "failedChecks": 0,
       "failures": [],
       "pages": 2,
-      "bytes": 1012992,
+      "bytes": 1012996,
       "qpdf": "ok"
     },
     "pdfa2b-tagged-shaped": {
@@ -89,7 +89,7 @@
       "failedChecks": 0,
       "failures": [],
       "pages": 2,
-      "bytes": 126314,
+      "bytes": 126318,
       "qpdf": "ok"
     }
   }

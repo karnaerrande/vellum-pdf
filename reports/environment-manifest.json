@@ -1,7 +1,7 @@
 {
-  "package_name": "vellum-pdf",
-  "brand": "Vellum",
-  "release_version": "1.0.0",
+  "package_name": "ridulian-pdf",
+  "brand": "Ridulian",
+  "release_version": "1.0.1",
   "license": "MIT",
   "platform": "Windows 11 (AMD64)",
   "tools": {

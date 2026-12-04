@@ -175,6 +175,9 @@
         </select>
       </label>
       <label><input type="checkbox" id="tagged" checked> Tagged</label>
+      <label title="Opt-in running header and Page {page} of {pages} footer">
+        <input type="checkbox" id="pageNumbers"> Headers &amp; Footers
+      </label>
       <label title="Optional: loads harfbuzzjs from esm.sh CDN only when checked">
         <input type="checkbox" id="useHarfbuzz"> Optional HarfBuzz CDN
       </label>
@@ -493,15 +496,20 @@
         const fontData = file ? { Helvetica: await file.arrayBuffer() } : {};
         const harfbuzz = $('useHarfbuzz').checked ? await loadOptionalHarfBuzz() : undefined;
         const t0 = performance.now();
+        const useBands = $('pageNumbers').checked;
         const result = await renderPDF({
           source: $('preview').contentDocument.body,
-          page: { format: $('format').value, margin: 24 },
+          page: { format: $('format').value, margin: 28 },
           scale: 'fit',
           tagged: $('tagged').checked,
           compress: true,
           fontData,
           harfbuzz,
           fetchFont: safeDemoFetch,
+          ...(useBands ? {
+            header: { text: `Ridulian — ${$('preset').value}`, align: 'right', fontSize: 8, skipFirstPage: true },
+            footer: { text: 'Page {page} of {pages}', align: 'center', fontSize: 9 }
+          } : {}),
           metadata: { title: `Ridulian Demo — ${$('preset').value}` }
         });
         const dt = (performance.now() - t0).toFixed(1);
