@@ -1,8 +1,11 @@
 /**
  * Ridulian (ridulian-pdf) v1.0.1 — Browser-native vector HTML/CSS-to-PDF compiler.
  * MIT License. Zero mandatory runtime dependencies. Optional HarfBuzzJS and WOFF2 WASM adapters.
+ *
+ * Built from src/ via `npm run build`. Edit modules in src/ rather than editing this file directly.
  */
 
+// --- src/util/binary.mjs ---
 const enc = new TextEncoder();
 
 /** Format finite real numbers for PDF syntax without scientific notation or -0. */
@@ -108,6 +111,40 @@ const font = s => {
     : base + (bold || italic ? '-' + (bold ? 'Bold' : '') + (italic ? 'Oblique' : '') : '');
 };
 
+const MAX_FONT_BYTES = 64 * 1024 * 1024;
+const MAX_DEFAULT_OPS = 250000;
+const MAX_DEFAULT_PAGES = 1000;
+const MAX_DOM_DEPTH = 512;
+
+function toUint8(input) {
+  if (input instanceof Uint8Array) return input;
+  if (input instanceof ArrayBuffer || ArrayBuffer.isView(input)) {
+    return new Uint8Array(input.buffer ?? input, input.byteOffset ?? 0, input.byteLength);
+  }
+  throw Error('Expected Uint8Array or ArrayBuffer binary data');
+}
+
+async function codec(data, format, compress = false, maxBytes = MAX_FONT_BYTES) {
+  const C = compress ? globalThis.CompressionStream : globalThis.DecompressionStream;
+  if (!C) throw Error('Browser compression streams unavailable');
+  const stream = new Blob([data]).stream().pipeThrough(new C(format));
+  const reader = stream.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw Error('Stream exceeds maximum decompressed size limit');
+    }
+    chunks.push(value);
+  }
+  return bytes(...chunks);
+}
+
+// --- src/util/geometry.mjs ---
 const KAPPA = 0.5522847498;
 
 /** Parse CSS border-radius corner value ("12px", "50%", "20px 10px") into [rx, ry]. */
@@ -171,20 +208,75 @@ function rounded(x, y, w, h, r, corners = null) {
   return roundedCorners(x, y, w, h, [[rad, rad], [rad, rad], [rad, rad], [rad, rad]]);
 }
 
-const MAX_FONT_BYTES = 64 * 1024 * 1024;
-const MAX_DEFAULT_OPS = 250000;
-const MAX_DEFAULT_PAGES = 1000;
-const MAX_DOM_DEPTH = 512;
+// --- src/capture/transforms.mjs ---
+const IDENTITY_CTM = [1, 0, 0, 1, 0, 0];
+const isIdentityLinear = m =>
+  Math.abs(m[0] - 1) < 1e-7 && Math.abs(m[1]) < 1e-7 && Math.abs(m[2]) < 1e-7 && Math.abs(m[3] - 1) < 1e-7;
 
-function toUint8(input) {
-  if (input instanceof Uint8Array) return input;
-  if (input instanceof ArrayBuffer || ArrayBuffer.isView(input)) {
-    return new Uint8Array(input.buffer ?? input, input.byteOffset ?? 0, input.byteLength);
-  }
-  throw Error('Expected Uint8Array or ArrayBuffer binary data');
+function mulLinear(p, q) {
+  return [
+    p[0] * q[0] + p[2] * q[1],
+    p[1] * q[0] + p[3] * q[1],
+    p[0] * q[2] + p[2] * q[3],
+    p[1] * q[2] + p[3] * q[3]
+  ];
 }
 
-// TrueType-only static (glyf) parser with strict table & cmap bounds validation.
+function invertCTM(m) {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-9) return null;
+  const invDet = 1 / det;
+  const a = m[3] * invDet;
+  const b = -m[1] * invDet;
+  const c = -m[2] * invDet;
+  const d = m[0] * invDet;
+  const e = -(a * m[4] + c * m[5]);
+  const f = -(b * m[4] + d * m[5]);
+  return [a, b, c, d, e, f];
+}
+
+function applyPoint(m, x, y) {
+  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+}
+
+function parseCSSTransform(transformStr) {
+  if (!transformStr || transformStr === 'none') return { kind: 'none', linear: [1, 0, 0, 1] };
+  let m = transformStr.match(/^matrix\(([^)]+)\)$/);
+  if (m) {
+    const v = m[1].split(',').map(Number);
+    if (v.length === 6 && v.every(Number.isFinite)) {
+      const det = v[0] * v[3] - v[1] * v[2];
+      if (Math.abs(det) < 1e-9) return { kind: 'degenerate' };
+      return { kind: '2d', linear: [v[0], v[1], v[2], v[3]] };
+    }
+  }
+  m = transformStr.match(/^matrix3d\(([^)]+)\)$/);
+  if (m) {
+    const v = m[1].split(',').map(Number);
+    if (v.length === 16 && v.every(Number.isFinite)) {
+      const is2D =
+        Math.abs(v[2]) < 1e-7 &&
+        Math.abs(v[3]) < 1e-7 &&
+        Math.abs(v[6]) < 1e-7 &&
+        Math.abs(v[7]) < 1e-7 &&
+        Math.abs(v[8]) < 1e-7 &&
+        Math.abs(v[9]) < 1e-7 &&
+        Math.abs(v[10] - 1) < 1e-7 &&
+        Math.abs(v[11]) < 1e-7 &&
+        Math.abs(v[14]) < 1e-7 &&
+        Math.abs(v[15] - 1) < 1e-7;
+      if (is2D) {
+        const det = v[0] * v[5] - v[1] * v[4];
+        if (Math.abs(det) < 1e-9) return { kind: 'degenerate' };
+        return { kind: '2d', linear: [v[0], v[1], v[4], v[5]] };
+      }
+      return { kind: '3d' };
+    }
+  }
+  return { kind: 'unsupported' };
+}
+
+// --- src/fonts/parse.mjs ---
 function parseTTF(input) {
   const b = toUint8(input);
   if (b.byteLength < 12 || b.byteLength > MAX_FONT_BYTES) throw Error('Invalid or unsupported TrueType font size');
@@ -328,7 +420,9 @@ function parseTTF(input) {
   };
 }
 
-/** Check OpenType OS/2 fsType embedding and subsetting permissions across ALL PDF modes. */
+const isIgnorableFormatChar = cp => cp === 0x200c || cp === 0x200d || cp === 0xfeff || cp === 0x00ad;
+
+// --- src/fonts/rights.mjs ---
 function checkFontRights(input, subset) {
   const b = toUint8(input);
   if (b.byteLength < 12) throw Error('Invalid font binary');
@@ -352,7 +446,16 @@ function checkFontRights(input, subset) {
   }
 }
 
-// Sparse TrueType subset: preserve glyph IDs and metrics, remove unused outlines, retain composite children.
+// --- src/fonts/subset.mjs ---
+/**
+ * Build a sparse static TrueType (glyf) subset preserving glyph IDs, horizontal metrics,
+ * and recursive composite glyph dependencies while stripping unused outlines.
+ *
+ * @param {Uint8Array | ArrayBuffer | ArrayBufferView} input Static TrueType binary.
+ * @param {Iterable<string>} characters Characters to retain in the subset.
+ * @param {Iterable<number>} [glyphIDs=[]] Additional shaped glyph IDs to retain.
+ * @returns {Uint8Array} Rebuilt subset TrueType font binary with updated checksums.
+ */
 export function subsetTrueType(input, characters, glyphIDs = []) {
   const f = parseTTF(input);
   const b = f.b;
@@ -478,6 +581,99 @@ export function subsetTrueType(input, characters, glyphIDs = []) {
   return result;
 }
 
+// --- src/fonts/decode.mjs ---
+/**
+ * Validate raw static TrueType bytes, decode WOFF1 via browser DecompressionStream,
+ * or delegate WOFF2 decoding to a caller-supplied async decoder.
+ *
+ * @param {Uint8Array | ArrayBuffer | ArrayBufferView} input Raw TTF, WOFF1, or WOFF2 bytes.
+ * @param {{ woff2Decoder?: (bytes: Uint8Array) => Uint8Array | ArrayBuffer | Promise<Uint8Array | ArrayBuffer> }} [options]
+ * @returns {Promise<Uint8Array>} Decoded static TrueType font bytes.
+ */
+export async function decodeFont(input, { woff2Decoder } = {}) {
+  const b = toUint8(input);
+  if (b.byteLength < 12 || b.byteLength > MAX_FONT_BYTES) {
+    throw Error('Invalid or unsupported font binary length');
+  }
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const magic = d.getUint32(0);
+  if (magic === 0x774f4632) {
+    if (!woff2Decoder) throw Error('WOFF2 requires a decoder');
+    const decoded = await woff2Decoder(b);
+    // Copy out of potential WASM linear memory view so subsequent WASM calls cannot detach/overwrite font bytes
+    const a = new Uint8Array(toUint8(decoded));
+    parseTTF(a);
+    return a;
+  }
+  if (magic !== 0x774f4646) {
+    parseTTF(b);
+    return b;
+  }
+  if (b.length < 44 || d.getUint32(4) !== 0x00010000 || d.getUint32(8) !== b.length) {
+    throw Error('Unsupported or malformed WOFF');
+  }
+  const count = d.getUint16(12);
+  const size = d.getUint32(16);
+  if (!count || 44 + count * 20 > b.length || size > MAX_FONT_BYTES || size < 12 + 16 * count) {
+    throw Error('Invalid WOFF size');
+  }
+  const out = new Uint8Array(size);
+  const v = new DataView(out.buffer);
+  const power = 2 ** Math.floor(Math.log2(count));
+  v.setUint32(0, 0x00010000);
+  v.setUint16(4, count);
+  v.setUint16(6, power * 16);
+  v.setUint16(8, Math.log2(power));
+  v.setUint16(10, count * 16 - power * 16);
+  let pos = 12 + count * 16;
+  for (let j = 0; j < count; j++) {
+    const o = 44 + j * 20;
+    const t = 12 + j * 16;
+    const off = d.getUint32(o + 4);
+    const cl = d.getUint32(o + 8);
+    const ol = d.getUint32(o + 12);
+    if (off + cl > b.length || cl > ol || pos + ol > size) throw Error('Invalid WOFF table');
+    const data = cl === ol ? b.slice(off, off + cl) : await codec(b.slice(off, off + cl), 'deflate', false, ol);
+    if (data.length !== ol) throw Error('Invalid WOFF table length');
+    out.set(b.slice(o, o + 4), t);
+    v.setUint32(t + 4, d.getUint32(o + 16));
+    v.setUint32(t + 8, pos);
+    v.setUint32(t + 12, ol);
+    out.set(data, pos);
+    pos += Math.ceil(ol / 4) * 4;
+  }
+  if (pos !== size) throw Error('WOFF size mismatch');
+  parseTTF(out);
+  return out;
+}
+
+/**
+ * Create a WOFF2 decoder callback from a wawoff2-compatible module or decompress function.
+ *
+ * @param {Function | { decompress?: Function, default?: Function | { decompress?: Function } }} module
+ * @returns {(input: Uint8Array) => Promise<Uint8Array>}
+ */
+export function createWOFF2Decoder(module) {
+  const fn =
+    typeof module === 'function'
+      ? module
+      : typeof module?.decompress === 'function'
+        ? module.decompress.bind(module)
+        : typeof module?.default === 'function'
+          ? module.default
+          : typeof module?.default?.decompress === 'function'
+            ? module.default.decompress.bind(module.default)
+            : null;
+  if (!fn) throw Error('Expected WOFF2 decompress function');
+  return async input => {
+    const data = await fn(toUint8(input));
+    const out = new Uint8Array(toUint8(data));
+    parseTTF(out);
+    return out;
+  };
+}
+
+// --- src/fonts/resolve.mjs ---
 const familyName = x => x.trim().replace(/^['"]|['"]$/g, '').toLowerCase();
 
 function discoverFaces(doc, warn) {
@@ -567,8 +763,15 @@ function weightDistance(value, requested) {
   return Math.max(a[0] - w, w - (a[1] ?? a[0]), 0);
 }
 
-const isIgnorableFormatChar = cp => cp === 0x200c || cp === 0x200d || cp === 0xfeff || cp === 0x00ad;
-
+/**
+ * Resolve text operations in a DocumentIR against explicit fontData, accessible CSS @font-face
+ * rules, and named fallback fonts.
+ *
+ * @param {object} ir Document intermediate representation produced by captureDOM.
+ * @param {Document | null} doc Source browser Document (for @font-face discovery).
+ * @param {object} [options] Font resolution options (fontData, fetchFont, autoFonts, woff2Decoder, fallbackFonts).
+ * @returns {Promise<Record<string, Uint8Array>>} Map of resolved font keys to decoded static TrueType bytes.
+ */
 export async function resolveFonts(
   ir,
   doc,
@@ -778,6 +981,7 @@ function embeddedFont(w, key, input, values, warn, subset, shaped = []) {
   };
 }
 
+// --- src/paint/gradients.mjs ---
 function gradient(s, r) {
   if (!s || s === 'none') return null;
   if (s.startsWith('radial-gradient(')) return radialGradient(s, r);
@@ -855,6 +1059,23 @@ function radialGradient(s, r) {
   return { kind: 3, stops, coords: [x, y, 0, x, y, radius] };
 }
 
+function shading(w, o) {
+  const st = o.stops;
+  const fs = st.slice(1).map((v, j) =>
+    w.add(`<< /FunctionType 2 /Domain [0 1] /C0 [${rgb(st[j].c)}] /C1 [${rgb(v.c)}] /N 1 >>`)
+  );
+  const fn =
+    fs.length === 1
+      ? fs[0]
+      : w.add(
+          `<< /FunctionType 3 /Domain [0 1] /Functions [${fs.map(x => x + ' 0 R').join(' ')}] /Bounds [${st.slice(1, -1).map(x => n(x.t)).join(' ')}] /Encode [${fs.map(() => '0 1').join(' ')}] >>`
+        );
+  return w.add(
+    `<< /ShadingType ${o.kind || 2} /ColorSpace /DeviceRGB /Coords [${o.coords.map(n).join(' ')}] /Function ${fn} 0 R /Extend [true true] >>`
+  );
+}
+
+// --- src/paint/clips.mjs ---
 function cssClip(s, r) {
   const v = s.trim();
   const f = (...a) => a.map(n).join(' ');
@@ -929,23 +1150,7 @@ function cssClip(s, r) {
   return null;
 }
 
-function shading(w, o) {
-  const st = o.stops;
-  const fs = st.slice(1).map((v, j) =>
-    w.add(`<< /FunctionType 2 /Domain [0 1] /C0 [${rgb(st[j].c)}] /C1 [${rgb(v.c)}] /N 1 >>`)
-  );
-  const fn =
-    fs.length === 1
-      ? fs[0]
-      : w.add(
-          `<< /FunctionType 3 /Domain [0 1] /Functions [${fs.map(x => x + ' 0 R').join(' ')}] /Bounds [${st.slice(1, -1).map(x => n(x.t)).join(' ')}] /Encode [${fs.map(() => '0 1').join(' ')}] >>`
-        );
-  return w.add(
-    `<< /ShadingType ${o.kind || 2} /ColorSpace /DeviceRGB /Coords [${o.coords.map(n).join(' ')}] /Function ${fn} 0 R /Extend [true true] >>`
-  );
-}
-
-/** Collect atomic text operations recursively (including inside transparency groups). */
+// --- src/layout/pagination.mjs ---
 function collectAtomicTextOps(ops, out = []) {
   for (const o of ops) {
     if (o.type === 'text') out.push(o);
@@ -991,7 +1196,15 @@ function pageSlices(ir, height, smart, maxPages = MAX_DEFAULT_PAGES) {
   return out;
 }
 
-// Stable interval index preserves paint order within each page.
+/**
+ * Assign IR operations to intersecting vertical page slices in O(N log P + K) time while
+ * preserving original paint order within each page.
+ *
+ * @template {{ y: number, h: number }} T
+ * @param {readonly T[]} ops Operations with finite y and non-negative h coordinates.
+ * @param {ReadonlyArray<readonly [number, number]>} slices Sorted [top, bottom] page intervals.
+ * @returns {T[][]} Array of per-page operation buckets.
+ */
 export function indexPageOperations(ops, slices) {
   if (!Array.isArray(ops) || !Array.isArray(slices)) throw Error('Invalid arguments to indexPageOperations');
   const buckets = slices.map(() => []);
@@ -1014,75 +1227,7 @@ export function indexPageOperations(ops, slices) {
   return buckets;
 }
 
-/** 2D affine matrix helpers: M = [a, b, c, d, e, f] */
-const IDENTITY_CTM = [1, 0, 0, 1, 0, 0];
-const isIdentityLinear = m =>
-  Math.abs(m[0] - 1) < 1e-7 && Math.abs(m[1]) < 1e-7 && Math.abs(m[2]) < 1e-7 && Math.abs(m[3] - 1) < 1e-7;
-
-function mulLinear(p, q) {
-  return [
-    p[0] * q[0] + p[2] * q[1],
-    p[1] * q[0] + p[3] * q[1],
-    p[0] * q[2] + p[2] * q[3],
-    p[1] * q[2] + p[3] * q[3]
-  ];
-}
-
-function invertCTM(m) {
-  const det = m[0] * m[3] - m[1] * m[2];
-  if (!Number.isFinite(det) || Math.abs(det) < 1e-9) return null;
-  const invDet = 1 / det;
-  const a = m[3] * invDet;
-  const b = -m[1] * invDet;
-  const c = -m[2] * invDet;
-  const d = m[0] * invDet;
-  const e = -(a * m[4] + c * m[5]);
-  const f = -(b * m[4] + d * m[5]);
-  return [a, b, c, d, e, f];
-}
-
-function applyPoint(m, x, y) {
-  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
-}
-
-function parseCSSTransform(transformStr) {
-  if (!transformStr || transformStr === 'none') return { kind: 'none', linear: [1, 0, 0, 1] };
-  let m = transformStr.match(/^matrix\(([^)]+)\)$/);
-  if (m) {
-    const v = m[1].split(',').map(Number);
-    if (v.length === 6 && v.every(Number.isFinite)) {
-      const det = v[0] * v[3] - v[1] * v[2];
-      if (Math.abs(det) < 1e-9) return { kind: 'degenerate' };
-      return { kind: '2d', linear: [v[0], v[1], v[2], v[3]] };
-    }
-  }
-  m = transformStr.match(/^matrix3d\(([^)]+)\)$/);
-  if (m) {
-    const v = m[1].split(',').map(Number);
-    if (v.length === 16 && v.every(Number.isFinite)) {
-      const is2D =
-        Math.abs(v[2]) < 1e-7 &&
-        Math.abs(v[3]) < 1e-7 &&
-        Math.abs(v[6]) < 1e-7 &&
-        Math.abs(v[7]) < 1e-7 &&
-        Math.abs(v[8]) < 1e-7 &&
-        Math.abs(v[9]) < 1e-7 &&
-        Math.abs(v[10] - 1) < 1e-7 &&
-        Math.abs(v[11]) < 1e-7 &&
-        Math.abs(v[14]) < 1e-7 &&
-        Math.abs(v[15] - 1) < 1e-7;
-      if (is2D) {
-        const det = v[0] * v[5] - v[1] * v[4];
-        if (Math.abs(det) < 1e-9) return { kind: 'degenerate' };
-        return { kind: '2d', linear: [v[0], v[1], v[4], v[5]] };
-      }
-      return { kind: '3d' };
-    }
-  }
-  return { kind: 'unsupported' };
-}
-
-// Basic SVG geometry; browser supplies SVG-to-viewport transforms via getScreenCTM().
+// --- src/capture/svg.mjs ---
 function svgCapture(el, origin, win, add, clips, opacity, warn) {
   const root = rect(el.getBoundingClientRect(), origin);
   for (const node of el.querySelectorAll('*')) {
@@ -1270,7 +1415,7 @@ function svgCapture(el, origin, win, add, clips, opacity, warn) {
   }
 }
 
-/** Format CSS list-item marker text (decimal, alpha, roman, bullets). */
+// --- src/capture/semantic.mjs ---
 function toRoman(num) {
   if (num <= 0 || num >= 4000) return String(num);
   const table = [
@@ -1506,87 +1651,7 @@ function semanticCapture(root) {
   return { nodes, map, lblMap, lang, issues };
 }
 
-function pdfLiteralId(s) {
-  return '(' + String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)').replace(/[\r\n]/g, ' ') + ')';
-}
-
-function writeStructure(w, semantic, tree, pageRefs, marks, annotationMarks, formMarks = []) {
-  if (!semantic || !Array.isArray(semantic.nodes) || !semantic.nodes.length) {
-    throw Error('Invalid semantic structure in IR');
-  }
-  for (const item of semantic.nodes) {
-    if (!VALID_STRUCT_ROLES.has(item.role)) throw Error('Invalid semantic role: ' + item.role);
-  }
-  const refs = semantic.nodes.map(() => w.reserve());
-  const entries = new Map();
-  for (let i = 0; i < pageRefs.length; i++) {
-    entries.set(
-      i,
-      marks[i].map(id => {
-        if (!Number.isInteger(id) || id < 0 || id >= refs.length) throw Error('Invalid semantic owner reference');
-        return refs[id] + ' 0 R';
-      })
-    );
-  }
-  for (const fm of formMarks) {
-    entries.set(
-      fm.key,
-      fm.owners.map(id => {
-        if (!Number.isInteger(id) || id < 0 || id >= refs.length) throw Error('Invalid semantic owner reference');
-        return refs[id] + ' 0 R';
-      })
-    );
-  }
-  for (const a of annotationMarks) {
-    if (!Number.isInteger(a.owner) || a.owner < 0 || a.owner >= refs.length) {
-      throw Error('Invalid annotation semantic owner');
-    }
-    entries.set(a.key, refs[a.owner] + ' 0 R');
-  }
-
-  const parentTree = w.add(
-    `<< /Nums [${[...entries]
-      .sort((a, b) => a[0] - b[0])
-      .map(([key, value]) => `${key} ${Array.isArray(value) ? '[' + value.join(' ') + ']' : value}`)
-      .join(' ')}] >>`
-  );
-
-  const content = semantic.nodes.map(() => []);
-  for (let i = 0; i < marks.length; i++) {
-    marks[i].forEach((owner, mcid) => {
-      content[owner].push(`<< /Type /MCR /Pg ${pageRefs[i]} 0 R /MCID ${mcid} >>`);
-    });
-  }
-  for (const fm of formMarks) {
-    fm.owners.forEach((owner, mcid) => {
-      content[owner].push(`<< /Type /MCR /Pg ${pageRefs[fm.page]} 0 R /Stm ${fm.streamId} 0 R /MCID ${mcid} >>`);
-    });
-  }
-  for (const a of annotationMarks) {
-    content[a.owner].push(`<< /Type /OBJR /Pg ${pageRefs[a.page]} 0 R /Obj ${a.annot} 0 R >>`);
-  }
-
-  const validElemIds = new Set(semantic.nodes.map(n => n.elemId).filter(Boolean));
-  for (const item of semantic.nodes) {
-    const kids = [...(item.kids || []).map(id => refs[id] + ' 0 R'), ...content[item.id]];
-    const attrs = [];
-    if (item.scope && ['Row', 'Column', 'Both'].includes(item.scope)) attrs.push('/Scope /' + item.scope);
-    if (item.rowSpan > 1) attrs.push('/RowSpan ' + Math.trunc(item.rowSpan));
-    if (item.colSpan > 1) attrs.push('/ColSpan ' + Math.trunc(item.colSpan));
-    if (Array.isArray(item.headers)) {
-      const matched = item.headers.filter(h => validElemIds.has(h));
-      if (matched.length) attrs.push(`/Headers [${matched.map(pdfLiteralId).join(' ')}]`);
-    }
-    w.set(
-      refs[item.id],
-      `<< /Type /StructElem /S /${item.role} /P ${item.parent === null ? tree : refs[item.parent]} 0 R ${item.elemId ? `/ID ${pdfLiteralId(item.elemId)}` : ''} /K [${kids.join(' ')}] ${item.lang ? '/Lang <FEFF' + utf16hex(item.lang) + '>' : ''} ${item.alt ? '/Alt <FEFF' + utf16hex(item.alt) + '>' : ''} ${attrs.length ? '/A << /O /Table ' + attrs.join(' ') + ' >>' : ''} >>`
-    );
-  }
-  const nextKey = pageRefs.length + formMarks.length + annotationMarks.length;
-  w.set(tree, `<< /Type /StructTreeRoot /K [${refs[0]} 0 R] /ParentTree ${parentTree} 0 R /ParentTreeNextKey ${nextKey} >>`);
-}
-
-/** Classify character script & strong bidi class for mixed-direction/mixed-script shaping segmentation. */
+// --- src/capture/dom.mjs ---
 const RTL_CHAR_RE = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
 const LETTER_RE = /\p{L}|\p{M}/u;
 
@@ -1695,6 +1760,15 @@ function segmentLineForShaping(items, baseDir, language) {
   });
 }
 
+/**
+ * Traverse a rendered browser DOM element in layered CSS paint order and capture an
+ * intermediate representation (DocumentIR) of vector fills, paths, gradients, text, images,
+ * links, clipping regions, transforms, transparency groups, and optional semantic tags.
+ *
+ * @param {Element} root Rendered DOM element attached to a Window document.
+ * @param {{ strict?: boolean, shapeRuns?: boolean, tagged?: boolean, maxOperations?: number }} [options]
+ * @returns {Promise<object>} Captured DocumentIR.
+ */
 export async function captureDOM(
   root,
   { strict = false, shapeRuns = false, tagged = false, maxOperations = MAX_DEFAULT_OPS } = {}
@@ -2483,6 +2557,140 @@ export async function captureDOM(
   return ir;
 }
 
+// --- src/shaping/harfbuzz.mjs ---
+/**
+ * Apply an external glyph shaper callback to shaped text runs in a DocumentIR.
+ *
+ * @param {object} ir DocumentIR captured with shapeRuns enabled.
+ * @param {Record<string, Uint8Array>} fonts Resolved static TrueType font map.
+ * @param {(input: object) => Array<{ id: number, x: number, y: number }> | Promise<Array<{ id: number, x: number, y: number }>>} shaper
+ * @returns {Promise<object>} Mutated DocumentIR with shaped glyph runs attached.
+ */
+export async function shapeIR(ir, fonts, shaper) {
+  if (!ir || !Array.isArray(ir.ops)) throw Error('Invalid IR');
+  if (typeof shaper !== 'function') throw Error('Expected shaper callback function');
+  async function walkOps(opsList) {
+    for (const o of opsList) {
+      if (o.type === 'group') {
+        await walkOps(o.ops);
+        continue;
+      }
+      if (o.type !== 'text' || !o.shapeRun) continue;
+      if (!fonts?.[o.font]) {
+        ir.warnings.push('Shaping skipped: no embedded font for ' + o.font);
+        continue;
+      }
+      const f = parseTTF(fonts[o.font]);
+      const glyphs = await shaper({
+        text: o.value,
+        font: fonts[o.font],
+        size: o.size,
+        direction: o.direction,
+        language: o.language,
+        width: o.ctm ? o.lw ?? o.w : o.w
+      });
+      if (
+        !Array.isArray(glyphs) ||
+        !glyphs.length ||
+        glyphs.some(g => !Number.isInteger(g.id) || g.id < 0 || g.id >= f.num || !Number.isFinite(g.x) || !Number.isFinite(g.y))
+      ) {
+        throw Error('Invalid shaping result');
+      }
+      o.glyphs = glyphs;
+    }
+  }
+  await walkOps(ir.ops);
+  return ir;
+}
+
+/**
+ * Create a shaping callback backed by a caller-supplied harfbuzzjs WASM module.
+ * Supports both harfbuzzjs v1+ class API (with Direction enum) and hbjs factory API.
+ *
+ * @param {object} hb Caller-imported harfbuzzjs module namespace.
+ * @returns {(input: { text: string, font: Uint8Array, size: number, direction?: string, language?: string }) => Array<{ id: number, x: number, y: number }>}
+ */
+export function createHarfBuzzShaper(hb) {
+  const mod = hb?.Blob || hb?.createBlob ? hb : hb?.default;
+  const isClassAPI = Boolean(mod?.Blob && mod.Face && mod.Font && mod.Buffer && typeof mod.shape === 'function');
+  const isFactoryAPI = Boolean(
+    mod?.createBlob && mod.createFace && mod.createFont && mod.createBuffer && typeof mod.shape === 'function'
+  );
+  if (!isClassAPI && !isFactoryAPI) throw Error('Expected harfbuzzjs module');
+
+  const cache = new WeakMap();
+  return ({ text, font, size, direction, language }) => {
+    const keyObj = font instanceof Uint8Array || font instanceof ArrayBuffer ? font : toUint8(font);
+    let entry = cache.get(keyObj);
+    if (!entry) {
+      const rawBytes = toUint8(font);
+      const units = parseTTF(rawBytes).units;
+      if (isClassAPI) {
+        const slice = rawBytes.buffer.slice(rawBytes.byteOffset, rawBytes.byteOffset + rawBytes.byteLength);
+        const blob = new mod.Blob(slice);
+        const face = new mod.Face(blob);
+        const f = new mod.Font(face);
+        f.setScale(units, units);
+        entry = { blob, face, f, units };
+      } else {
+        const blob = mod.createBlob(rawBytes);
+        const face = mod.createFace(blob, 0);
+        const f = mod.createFont(face);
+        f.setScale(units, units);
+        entry = { blob, face, f, units };
+      }
+      cache.set(keyObj, entry);
+    }
+
+    const buffer = isClassAPI ? new mod.Buffer() : mod.createBuffer();
+    try {
+      buffer.addText(text);
+      if (language && typeof language === 'string' && /^[\x21-\x7e]+$/.test(language) && buffer.setLanguage) {
+        buffer.setLanguage(language);
+      }
+      if (direction === 'rtl' || direction === 'ltr') {
+        const dirVal = mod.Direction ? (direction === 'rtl' ? mod.Direction.RTL : mod.Direction.LTR) : direction;
+        buffer.setDirection(dirVal);
+      }
+      if (buffer.guessSegmentProperties) buffer.guessSegmentProperties();
+
+      mod.shape(entry.f, buffer);
+      const factor = size / entry.units;
+
+      if (typeof buffer.getGlyphInfos === 'function' && typeof buffer.getGlyphPositions === 'function') {
+        const infos = buffer.getGlyphInfos();
+        const positions = buffer.getGlyphPositions();
+        let x = 0;
+        let y = 0;
+        return infos.map((g, idx) => {
+          const p = positions[idx];
+          const out = { id: g.codepoint, x: (x + p.xOffset) * factor, y: (y + p.yOffset) * factor };
+          x += p.xAdvance;
+          y += p.yAdvance;
+          return out;
+        });
+      }
+      if (typeof buffer.json === 'function') {
+        const items = buffer.json();
+        let x = 0;
+        let y = 0;
+        return items.map(item => {
+          const out = { id: item.g, x: (x + item.dx) * factor, y: (y + item.dy) * factor };
+          x += item.ax;
+          y += item.ay;
+          return out;
+        });
+      }
+      throw Error('Unsupported HarfBuzz buffer output interface');
+    } finally {
+      if (typeof buffer.destroy === 'function') buffer.destroy();
+    }
+  };
+}
+
+/** Adapter for a wawoff2-compatible module (supports `{ decompress }`, default export, or bare `decompress` function). */
+
+// --- src/writer/standards.mjs ---
 // Archival output is a candidate unless validated externally (e.g. veraPDF). Caller supplies licensed ICC bytes.
 const xml = v =>
   wellFormedString(v)
@@ -2525,6 +2733,88 @@ function documentSettings({ standard = 'PDF-1.7', metadata = {}, iccProfile, doc
   return { archival, version, id, profile, xmp, standard };
 }
 
+// --- src/writer/structure.mjs ---
+function pdfLiteralId(s) {
+  return '(' + String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)').replace(/[\r\n]/g, ' ') + ')';
+}
+
+function writeStructure(w, semantic, tree, pageRefs, marks, annotationMarks, formMarks = []) {
+  if (!semantic || !Array.isArray(semantic.nodes) || !semantic.nodes.length) {
+    throw Error('Invalid semantic structure in IR');
+  }
+  for (const item of semantic.nodes) {
+    if (!VALID_STRUCT_ROLES.has(item.role)) throw Error('Invalid semantic role: ' + item.role);
+  }
+  const refs = semantic.nodes.map(() => w.reserve());
+  const entries = new Map();
+  for (let i = 0; i < pageRefs.length; i++) {
+    entries.set(
+      i,
+      marks[i].map(id => {
+        if (!Number.isInteger(id) || id < 0 || id >= refs.length) throw Error('Invalid semantic owner reference');
+        return refs[id] + ' 0 R';
+      })
+    );
+  }
+  for (const fm of formMarks) {
+    entries.set(
+      fm.key,
+      fm.owners.map(id => {
+        if (!Number.isInteger(id) || id < 0 || id >= refs.length) throw Error('Invalid semantic owner reference');
+        return refs[id] + ' 0 R';
+      })
+    );
+  }
+  for (const a of annotationMarks) {
+    if (!Number.isInteger(a.owner) || a.owner < 0 || a.owner >= refs.length) {
+      throw Error('Invalid annotation semantic owner');
+    }
+    entries.set(a.key, refs[a.owner] + ' 0 R');
+  }
+
+  const parentTree = w.add(
+    `<< /Nums [${[...entries]
+      .sort((a, b) => a[0] - b[0])
+      .map(([key, value]) => `${key} ${Array.isArray(value) ? '[' + value.join(' ') + ']' : value}`)
+      .join(' ')}] >>`
+  );
+
+  const content = semantic.nodes.map(() => []);
+  for (let i = 0; i < marks.length; i++) {
+    marks[i].forEach((owner, mcid) => {
+      content[owner].push(`<< /Type /MCR /Pg ${pageRefs[i]} 0 R /MCID ${mcid} >>`);
+    });
+  }
+  for (const fm of formMarks) {
+    fm.owners.forEach((owner, mcid) => {
+      content[owner].push(`<< /Type /MCR /Pg ${pageRefs[fm.page]} 0 R /Stm ${fm.streamId} 0 R /MCID ${mcid} >>`);
+    });
+  }
+  for (const a of annotationMarks) {
+    content[a.owner].push(`<< /Type /OBJR /Pg ${pageRefs[a.page]} 0 R /Obj ${a.annot} 0 R >>`);
+  }
+
+  const validElemIds = new Set(semantic.nodes.map(n => n.elemId).filter(Boolean));
+  for (const item of semantic.nodes) {
+    const kids = [...(item.kids || []).map(id => refs[id] + ' 0 R'), ...content[item.id]];
+    const attrs = [];
+    if (item.scope && ['Row', 'Column', 'Both'].includes(item.scope)) attrs.push('/Scope /' + item.scope);
+    if (item.rowSpan > 1) attrs.push('/RowSpan ' + Math.trunc(item.rowSpan));
+    if (item.colSpan > 1) attrs.push('/ColSpan ' + Math.trunc(item.colSpan));
+    if (Array.isArray(item.headers)) {
+      const matched = item.headers.filter(h => validElemIds.has(h));
+      if (matched.length) attrs.push(`/Headers [${matched.map(pdfLiteralId).join(' ')}]`);
+    }
+    w.set(
+      refs[item.id],
+      `<< /Type /StructElem /S /${item.role} /P ${item.parent === null ? tree : refs[item.parent]} 0 R ${item.elemId ? `/ID ${pdfLiteralId(item.elemId)}` : ''} /K [${kids.join(' ')}] ${item.lang ? '/Lang <FEFF' + utf16hex(item.lang) + '>' : ''} ${item.alt ? '/Alt <FEFF' + utf16hex(item.alt) + '>' : ''} ${attrs.length ? '/A << /O /Table ' + attrs.join(' ') + ' >>' : ''} >>`
+    );
+  }
+  const nextKey = pageRefs.length + formMarks.length + annotationMarks.length;
+  w.set(tree, `<< /Type /StructTreeRoot /K [${refs[0]} 0 R] /ParentTree ${parentTree} 0 R /ParentTreeNextKey ${nextKey} >>`);
+}
+
+// --- src/writer/writer.mjs ---
 class Writer {
   constructor() {
     this.objects = [null];
@@ -2582,6 +2872,7 @@ class Writer {
   }
 }
 
+// --- src/writer/compile.mjs ---
 const SAFE_PATH_RE = /^(?:\s*(?:[-+]?(?:\d*\.\d+|\d+)\s+){2}m|\s*(?:[-+]?(?:\d*\.\d+|\d+)\s+){2}l|\s*(?:[-+]?(?:\d*\.\d+|\d+)\s+){6}c|\s*h\b)+\s*$/;
 
 function validateAndNormalizeLinkURL(url) {
@@ -2638,6 +2929,13 @@ function validateOp(o) {
   }
 }
 
+/**
+ * Synchronously compile a DocumentIR into an uncompressed native PDF binary.
+ *
+ * @param {object} ir Captured DocumentIR.
+ * @param {object} [options] PDF page, scale, standard, metadata, tagging, fontData, and limit options.
+ * @returns {object} RenderPDFResult containing bytes, blob, pages, warnings, and download().
+ */
 export function compilePDF(
   ir,
   {
@@ -3004,6 +3302,31 @@ export function compilePDF(
   return _deferCompression ? w.compress().then(finish) : finish();
 }
 
+/**
+ * Asynchronously compile a DocumentIR into a native PDF binary, applying Flate compression
+ * via CompressionStream when available and beneficial.
+ *
+ * @param {object} ir Captured DocumentIR.
+ * @param {object} [options] Compile options plus compress (default true).
+ * @returns {Promise<object>} RenderPDFResult.
+ */
+export async function compilePDFAsync(ir, { compress = true, ...options } = {}) {
+  if (!ir || typeof ir !== 'object' || !Array.isArray(ir.ops)) {
+    throw Error('Invalid IR: expected object with ops array');
+  }
+  if (compress && !globalThis.CompressionStream) {
+    ir = { ...ir, warnings: [...(ir.warnings || []), 'CompressionStream unavailable; writing uncompressed PDF'] };
+    compress = false;
+  }
+  return compilePDF(ir, { ...options, _deferCompression: compress });
+}
+
+/**
+ * End-to-end browser-native compilation pipeline: captureDOM -> resolveFonts -> optional shapeIR -> compilePDFAsync.
+ *
+ * @param {object} options RenderPDFOptions including source Element, page layout, fonts, standard, and optional WASM adapters.
+ * @returns {Promise<object>} RenderPDFResult.
+ */
 export async function renderPDF({
   source,
   viewport,
@@ -3072,232 +3395,3 @@ export async function renderPDF({
   });
 }
 
-async function codec(data, format, compress = false, maxBytes = MAX_FONT_BYTES) {
-  const C = compress ? globalThis.CompressionStream : globalThis.DecompressionStream;
-  if (!C) throw Error('Browser compression streams unavailable');
-  const stream = new Blob([data]).stream().pipeThrough(new C(format));
-  const reader = stream.getReader();
-  const chunks = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel();
-      throw Error('Stream exceeds maximum decompressed size limit');
-    }
-    chunks.push(value);
-  }
-  return bytes(...chunks);
-}
-
-/** Decode static TrueType WOFF1; optional caller-provided WOFF2 decoder. */
-export async function decodeFont(input, { woff2Decoder } = {}) {
-  const b = toUint8(input);
-  if (b.byteLength < 12 || b.byteLength > MAX_FONT_BYTES) {
-    throw Error('Invalid or unsupported font binary length');
-  }
-  const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  const magic = d.getUint32(0);
-  if (magic === 0x774f4632) {
-    if (!woff2Decoder) throw Error('WOFF2 requires a decoder');
-    const decoded = await woff2Decoder(b);
-    // Copy out of potential WASM linear memory view so subsequent WASM calls cannot detach/overwrite font bytes
-    const a = new Uint8Array(toUint8(decoded));
-    parseTTF(a);
-    return a;
-  }
-  if (magic !== 0x774f4646) {
-    parseTTF(b);
-    return b;
-  }
-  if (b.length < 44 || d.getUint32(4) !== 0x00010000 || d.getUint32(8) !== b.length) {
-    throw Error('Unsupported or malformed WOFF');
-  }
-  const count = d.getUint16(12);
-  const size = d.getUint32(16);
-  if (!count || 44 + count * 20 > b.length || size > MAX_FONT_BYTES || size < 12 + 16 * count) {
-    throw Error('Invalid WOFF size');
-  }
-  const out = new Uint8Array(size);
-  const v = new DataView(out.buffer);
-  const power = 2 ** Math.floor(Math.log2(count));
-  v.setUint32(0, 0x00010000);
-  v.setUint16(4, count);
-  v.setUint16(6, power * 16);
-  v.setUint16(8, Math.log2(power));
-  v.setUint16(10, count * 16 - power * 16);
-  let pos = 12 + count * 16;
-  for (let j = 0; j < count; j++) {
-    const o = 44 + j * 20;
-    const t = 12 + j * 16;
-    const off = d.getUint32(o + 4);
-    const cl = d.getUint32(o + 8);
-    const ol = d.getUint32(o + 12);
-    if (off + cl > b.length || cl > ol || pos + ol > size) throw Error('Invalid WOFF table');
-    const data = cl === ol ? b.slice(off, off + cl) : await codec(b.slice(off, off + cl), 'deflate', false, ol);
-    if (data.length !== ol) throw Error('Invalid WOFF table length');
-    out.set(b.slice(o, o + 4), t);
-    v.setUint32(t + 4, d.getUint32(o + 16));
-    v.setUint32(t + 8, pos);
-    v.setUint32(t + 12, ol);
-    out.set(data, pos);
-    pos += Math.ceil(ol / 4) * 4;
-  }
-  if (pos !== size) throw Error('WOFF size mismatch');
-  parseTTF(out);
-  return out;
-}
-
-/** Shaper returns visual glyphs with absolute offsets in CSS px from left baseline. */
-export async function shapeIR(ir, fonts, shaper) {
-  if (!ir || !Array.isArray(ir.ops)) throw Error('Invalid IR');
-  if (typeof shaper !== 'function') throw Error('Expected shaper callback function');
-  async function walkOps(opsList) {
-    for (const o of opsList) {
-      if (o.type === 'group') {
-        await walkOps(o.ops);
-        continue;
-      }
-      if (o.type !== 'text' || !o.shapeRun) continue;
-      if (!fonts?.[o.font]) {
-        ir.warnings.push('Shaping skipped: no embedded font for ' + o.font);
-        continue;
-      }
-      const f = parseTTF(fonts[o.font]);
-      const glyphs = await shaper({
-        text: o.value,
-        font: fonts[o.font],
-        size: o.size,
-        direction: o.direction,
-        language: o.language,
-        width: o.ctm ? o.lw ?? o.w : o.w
-      });
-      if (
-        !Array.isArray(glyphs) ||
-        !glyphs.length ||
-        glyphs.some(g => !Number.isInteger(g.id) || g.id < 0 || g.id >= f.num || !Number.isFinite(g.x) || !Number.isFinite(g.y))
-      ) {
-        throw Error('Invalid shaping result');
-      }
-      o.glyphs = glyphs;
-    }
-  }
-  await walkOps(ir.ops);
-  return ir;
-}
-
-export async function compilePDFAsync(ir, { compress = true, ...options } = {}) {
-  if (!ir || typeof ir !== 'object' || !Array.isArray(ir.ops)) {
-    throw Error('Invalid IR: expected object with ops array');
-  }
-  if (compress && !globalThis.CompressionStream) {
-    ir = { ...ir, warnings: [...(ir.warnings || []), 'CompressionStream unavailable; writing uncompressed PDF'] };
-    compress = false;
-  }
-  return compilePDF(ir, { ...options, _deferCompression: compress });
-}
-
-/**
- * Adapter for harfbuzzjs v1+ WASM module (supporting both harfbuzzjs class API with Direction enum
- * and hbjs factory API createBlob/createFace/createFont/createBuffer); never downloaded implicitly.
- */
-export function createHarfBuzzShaper(hb) {
-  const mod = hb?.Blob || hb?.createBlob ? hb : hb?.default;
-  const isClassAPI = Boolean(mod?.Blob && mod.Face && mod.Font && mod.Buffer && typeof mod.shape === 'function');
-  const isFactoryAPI = Boolean(
-    mod?.createBlob && mod.createFace && mod.createFont && mod.createBuffer && typeof mod.shape === 'function'
-  );
-  if (!isClassAPI && !isFactoryAPI) throw Error('Expected harfbuzzjs module');
-
-  const cache = new WeakMap();
-  return ({ text, font, size, direction, language }) => {
-    const keyObj = font instanceof Uint8Array || font instanceof ArrayBuffer ? font : toUint8(font);
-    let entry = cache.get(keyObj);
-    if (!entry) {
-      const rawBytes = toUint8(font);
-      const units = parseTTF(rawBytes).units;
-      if (isClassAPI) {
-        const slice = rawBytes.buffer.slice(rawBytes.byteOffset, rawBytes.byteOffset + rawBytes.byteLength);
-        const blob = new mod.Blob(slice);
-        const face = new mod.Face(blob);
-        const f = new mod.Font(face);
-        f.setScale(units, units);
-        entry = { blob, face, f, units };
-      } else {
-        const blob = mod.createBlob(rawBytes);
-        const face = mod.createFace(blob, 0);
-        const f = mod.createFont(face);
-        f.setScale(units, units);
-        entry = { blob, face, f, units };
-      }
-      cache.set(keyObj, entry);
-    }
-
-    const buffer = isClassAPI ? new mod.Buffer() : mod.createBuffer();
-    try {
-      buffer.addText(text);
-      if (language && typeof language === 'string' && /^[\x21-\x7e]+$/.test(language) && buffer.setLanguage) {
-        buffer.setLanguage(language);
-      }
-      if (direction === 'rtl' || direction === 'ltr') {
-        const dirVal = mod.Direction ? (direction === 'rtl' ? mod.Direction.RTL : mod.Direction.LTR) : direction;
-        buffer.setDirection(dirVal);
-      }
-      if (buffer.guessSegmentProperties) buffer.guessSegmentProperties();
-
-      mod.shape(entry.f, buffer);
-      const factor = size / entry.units;
-
-      if (typeof buffer.getGlyphInfos === 'function' && typeof buffer.getGlyphPositions === 'function') {
-        const infos = buffer.getGlyphInfos();
-        const positions = buffer.getGlyphPositions();
-        let x = 0;
-        let y = 0;
-        return infos.map((g, idx) => {
-          const p = positions[idx];
-          const out = { id: g.codepoint, x: (x + p.xOffset) * factor, y: (y + p.yOffset) * factor };
-          x += p.xAdvance;
-          y += p.yAdvance;
-          return out;
-        });
-      }
-      if (typeof buffer.json === 'function') {
-        const items = buffer.json();
-        let x = 0;
-        let y = 0;
-        return items.map(item => {
-          const out = { id: item.g, x: (x + item.dx) * factor, y: (y + item.dy) * factor };
-          x += item.ax;
-          y += item.ay;
-          return out;
-        });
-      }
-      throw Error('Unsupported HarfBuzz buffer output interface');
-    } finally {
-      if (typeof buffer.destroy === 'function') buffer.destroy();
-    }
-  };
-}
-
-/** Adapter for a wawoff2-compatible module (supports `{ decompress }`, default export, or bare `decompress` function). */
-export function createWOFF2Decoder(module) {
-  const fn =
-    typeof module === 'function'
-      ? module
-      : typeof module?.decompress === 'function'
-        ? module.decompress.bind(module)
-        : typeof module?.default === 'function'
-          ? module.default
-          : typeof module?.default?.decompress === 'function'
-            ? module.default.decompress.bind(module.default)
-            : null;
-  if (!fn) throw Error('Expected WOFF2 decompress function');
-  return async input => {
-    const data = await fn(toUint8(input));
-    const out = new Uint8Array(toUint8(data));
-    parseTTF(out);
-    return out;
-  };
-}
