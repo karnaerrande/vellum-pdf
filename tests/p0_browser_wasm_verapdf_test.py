@@ -188,7 +188,7 @@ def main():
 
             ctx.route('**/*', handle_route)
             demo_page = ctx.new_page()
-            demo_page.goto(f'{base_url}/demo.html')
+            demo_page.goto(f'{base_url}/demo/demo.html')
             demo_page.fill(
                 '#source',
                 '''<!doctype html><html><head>
@@ -269,7 +269,7 @@ def main():
             ]
 
             for case in wasm_cases:
-                page.goto(f'{base_url}/demo.html')  # same-origin context for ES module & WASM imports
+                page.goto(f'{base_url}/demo/demo.html')  # same-origin context for ES module & WASM imports
                 res = page.evaluate(
                     '''async ({baseUrl, c}) => {
                         const { renderPDF } = await import(`${baseUrl}/ridulian.mjs`);

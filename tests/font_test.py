@@ -6,7 +6,7 @@ try:
  import pymupdf as fitz
 except ImportError:
  import fitz
-P=pathlib.Path(__file__).parent; out=pathlib.Path(sys.argv[1]);out.mkdir(exist_ok=True,parents=True)
+P=pathlib.Path(__file__).resolve().parent.parent; out=pathlib.Path(sys.argv[1]);out.mkdir(exist_ok=True,parents=True)
 latin=pathlib.Path(os.environ.get('DOMPDF_LATIN_FONT') or os.environ.get('DOMPDF_FONT','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')).read_bytes(); devan=pathlib.Path(os.environ.get('DOMPDF_DEVANAGARI_FONT','/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf')).read_bytes();pack=lambda x:base64.b64encode(x).decode()
 f=TTFont(io.BytesIO(devan));f.flavor='woff2';bio=io.BytesIO();f.save(bio)
 with sync_playwright() as p:

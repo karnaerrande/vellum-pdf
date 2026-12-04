@@ -95,7 +95,7 @@ def main():
             page = browser.new_page(viewport={'width': 820, 'height': 900}, device_scale_factor=1)
 
             for label, section_count in [('small_1p', 3), ('medium_8p', 36), ('large_25p', 120)]:
-                page.goto(f'{base_url}/demo.html')
+                page.goto(f'{base_url}/demo/demo.html')
                 html = build_doc_html(section_count, font_url)
                 page.set_content(html)
                 page.evaluate('() => document.fonts.ready')

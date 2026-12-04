@@ -97,24 +97,21 @@ def main():
         cleaned = sanitize_text_paths(xml_file.read_text(encoding='utf-8'))
         (REPORTS / xml_file.name).write_text(cleaned, encoding='utf-8')
 
-    # 3. Refresh root sample PDFs and root reports from the actual v1.0.0-rc.1 outputs
+    # 3. Refresh sample PDFs and preview PNGs in samples/ from the actual release outputs
+    samples_dir = ROOT / 'samples'
+    samples_dir.mkdir(parents=True, exist_ok=True)
     sample_copies = {
-        TEST_OUT / 'responsive' / '900-subset.pdf': ROOT / 'sample-desktop.pdf',
-        TEST_OUT / 'responsive' / '390-subset.pdf': ROOT / 'sample-mobile.pdf',
-        TEST_OUT / 'paint' / 'sample-paint.pdf': ROOT / 'sample-paint.pdf',
-        TEST_OUT / 'paint' / 'paint-browser.png': ROOT / 'paint-browser.png',
-        TEST_OUT / 'paint' / 'paint-pdf.png': ROOT / 'paint-pdf.png',
-        TEST_OUT / 'standards' / 'PDF-1.7.pdf': ROOT / 'PDF-1.7.pdf',
-        TEST_OUT / 'standards' / 'PDF-2.0.pdf': ROOT / 'PDF-2.0.pdf',
-        TEST_OUT / 'standards' / 'PDF-A-2b.pdf': ROOT / 'PDF-A-2b.pdf',
-        TEST_OUT / 'tagged' / 'tagged.pdf': ROOT / 'tagged.pdf',
-        TEST_OUT / 'tagged' / 'untagged.pdf': ROOT / 'untagged.pdf',
-        TEST_OUT / 'tagged' / 'tagged-preview.png': ROOT / 'tagged-preview.png',
-        REPORTS / 'benchmark-report.json': ROOT / 'benchmark-report.json',
-        REPORTS / 'regression-report.json': ROOT / 'regression-report.json',
-        REPORTS / 'paint-report.json': ROOT / 'paint-report.json',
-        REPORTS / 'standards-report.json': ROOT / 'standards-report.json',
-        REPORTS / 'tagged-report.json': ROOT / 'tagged-report.json',
+        TEST_OUT / 'responsive' / '900-subset.pdf': samples_dir / 'sample-desktop.pdf',
+        TEST_OUT / 'responsive' / '390-subset.pdf': samples_dir / 'sample-mobile.pdf',
+        TEST_OUT / 'paint' / 'sample-paint.pdf': samples_dir / 'sample-paint.pdf',
+        TEST_OUT / 'paint' / 'paint-browser.png': samples_dir / 'paint-browser.png',
+        TEST_OUT / 'paint' / 'paint-pdf.png': samples_dir / 'paint-pdf.png',
+        TEST_OUT / 'standards' / 'PDF-1.7.pdf': samples_dir / 'PDF-1.7.pdf',
+        TEST_OUT / 'standards' / 'PDF-2.0.pdf': samples_dir / 'PDF-2.0.pdf',
+        TEST_OUT / 'standards' / 'PDF-A-2b.pdf': samples_dir / 'PDF-A-2b.pdf',
+        TEST_OUT / 'tagged' / 'tagged.pdf': samples_dir / 'tagged.pdf',
+        TEST_OUT / 'tagged' / 'untagged.pdf': samples_dir / 'untagged.pdf',
+        TEST_OUT / 'tagged' / 'tagged-preview.png': samples_dir / 'tagged-preview.png',
     }
     for src, dst in sample_copies.items():
         if src.is_file():
@@ -138,7 +135,7 @@ def main():
                   language: 'en-US',
                   metadata: {
                     title: 'Quarterly Platform Architecture & Reliability Report',
-                    author: 'DOM-PDF Sample Fixture',
+                    author: 'Ridulian Sample Fixture',
                     subject: 'Multi-page native vector PDF sample',
                     created: '2026-12-03T00:00:00Z'
                   }
@@ -149,29 +146,29 @@ def main():
         )
         browser.close()
 
-    mp_pdf = ROOT / 'sample-multipage-report.pdf'
+    mp_pdf = samples_dir / 'sample-multipage-report.pdf'
     mp_pdf.write_bytes(bytes(res['bytes']))
     assert res['pages'] >= 2, f"Expected multi-page report >= 2 pages, got {res['pages']}"
 
-    # 5. Validate all root sample PDFs with qpdf --check, and validate root PDF-A-2b.pdf with veraPDF 2b
+    # 5. Validate all sample PDFs with qpdf --check, and validate PDF-A-2b.pdf with veraPDF 2b
     if qpdf_bin:
         for pdf in [
-            ROOT / 'sample-desktop.pdf',
-            ROOT / 'sample-mobile.pdf',
-            ROOT / 'sample-paint.pdf',
-            ROOT / 'sample-multipage-report.pdf',
-            ROOT / 'PDF-1.7.pdf',
-            ROOT / 'PDF-2.0.pdf',
-            ROOT / 'PDF-A-2b.pdf',
-            ROOT / 'tagged.pdf',
-            ROOT / 'untagged.pdf',
+            samples_dir / 'sample-desktop.pdf',
+            samples_dir / 'sample-mobile.pdf',
+            samples_dir / 'sample-paint.pdf',
+            samples_dir / 'sample-multipage-report.pdf',
+            samples_dir / 'PDF-1.7.pdf',
+            samples_dir / 'PDF-2.0.pdf',
+            samples_dir / 'PDF-A-2b.pdf',
+            samples_dir / 'tagged.pdf',
+            samples_dir / 'untagged.pdf',
         ]:
             chk = subprocess.run([qpdf_bin, '--check', str(pdf)], capture_output=True, text=True)
             assert chk.returncode == 0, f'qpdf --check failed on {pdf}: {chk.stdout} {chk.stderr}'
 
     if verapdf_bin:
-        vp = subprocess.run([verapdf_bin, '--flavour', '2b', '--format', 'mrr', str(ROOT / 'PDF-A-2b.pdf')], capture_output=True, text=True, encoding='utf-8')
-        assert vp.returncode == 0 and 'isCompliant="true"' in vp.stdout, f'veraPDF failed on root PDF-A-2b.pdf: {vp.stdout}'
+        vp = subprocess.run([verapdf_bin, '--flavour', '2b', '--format', 'mrr', str(samples_dir / 'PDF-A-2b.pdf')], capture_output=True, text=True, encoding='utf-8')
+        assert vp.returncode == 0 and 'isCompliant="true"' in vp.stdout, f'veraPDF failed on samples/PDF-A-2b.pdf: {vp.stdout}'
         (REPORTS / 'root-PDF-A-2b-verapdf-2b.xml').write_text(sanitize_text_paths(vp.stdout), encoding='utf-8')
 
     print('Fresh release evidence and sample PDFs generated and validated.')

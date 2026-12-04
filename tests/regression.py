@@ -10,7 +10,7 @@ except ImportError:
 import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parent
+ROOT=pathlib.Path(__file__).resolve().parent.parent
 parser=argparse.ArgumentParser();parser.add_argument('--out',default='regression-output');args=parser.parse_args();out=pathlib.Path(args.out);out.mkdir(parents=True,exist_ok=True)
 font=pathlib.Path(os.environ.get('DOMPDF_FONT','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
 report=[]

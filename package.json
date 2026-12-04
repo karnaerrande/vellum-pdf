@@ -64,9 +64,9 @@
     "check:standalone": "node scripts/build-standalone.mjs --check",
     "typecheck": "tsc -p examples/minimal-ts/tsconfig.json",
     "test:unit": "node --test tests/p0_writer_security_test.mjs",
-    "benchmark": "node benchmark.mjs",
+    "benchmark": "node bench/benchmark.mjs",
     "prepublishOnly": "npm run check && npm run check:standalone && npm run typecheck && npm run test:unit",
-    "test": "npm run check && npm run check:standalone && npm run typecheck && npm run test:unit && python run-tests.py"
+    "test": "npm run check && npm run check:standalone && npm run typecheck && npm run test:unit && python tests/run-tests.py"
   },
   "keywords": [
     "ridulian",

@@ -8,7 +8,7 @@ try:
 except ImportError:
  import fitz
 from playwright.sync_api import sync_playwright
-P=pathlib.Path(__file__).resolve().parent; out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'advanced-output');out.mkdir(exist_ok=True,parents=True)
+P=pathlib.Path(__file__).resolve().parent.parent; out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'advanced-output');out.mkdir(exist_ok=True,parents=True)
 hb_lib=os.environ.get('DOMPDF_HARFBUZZ_LIB') or ctypes.util.find_library('harfbuzz') or ctypes.util.find_library('libharfbuzz-0')
 if not hb_lib:raise RuntimeError('HarfBuzz shared library not found; set DOMPDF_HARFBUZZ_LIB or install libharfbuzz')
 hb=C.CDLL(hb_lib); ptr=C.c_void_p; ui=C.c_uint; i=C.c_int

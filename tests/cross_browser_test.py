@@ -61,7 +61,7 @@ def main():
                 browser = launcher.launch(**launch_kwargs)
                 version = browser.version
                 page = browser.new_page(viewport={'width': 760, 'height': 480}, device_scale_factor=1)
-                page.goto(f'{base_url}/demo.html')
+                page.goto(f'{base_url}/demo/demo.html')
 
                 # Exercise feature detection, CORS font fetch, viewport check, native & fit modes, and CompressionStream fallback
                 res = page.evaluate(
@@ -187,11 +187,11 @@ def main():
             # Verify both served demo.html (HTTP) and direct file:// standalone.html export identically
             browser = pw.chromium.launch(args=['--no-sandbox'])
             p1 = browser.new_page(viewport={'width': 1200, 'height': 800})
-            p1.goto(f'{base_url}/demo.html')
+            p1.goto(f'{base_url}/demo/demo.html')
             served_res = p1.evaluate('async () => { const r = await window.testExport(); return { pages: r.pages, len: r.bytes.length }; }')
 
             p2 = browser.new_page(viewport={'width': 1200, 'height': 800})
-            p2.goto((ROOT / 'standalone.html').resolve().as_uri())
+            p2.goto((ROOT / 'demo' / 'standalone.html').resolve().as_uri())
             file_res = p2.evaluate('async () => { const r = await window.testExport(); return { pages: r.pages, len: r.bytes.length }; }')
             browser.close()
 

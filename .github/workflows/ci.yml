@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
-          cache-dependency-path: requirements-dev.txt
+          cache-dependency-path: tests/requirements-dev.txt
 
       - name: Install system PDF/font/shaping test dependencies
         run: |
@@ -46,12 +46,12 @@ jobs:
       - name: Install Python test dependencies and Playwright browsers
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
+          pip install -r tests/requirements-dev.txt
           python -m playwright install --with-deps chromium firefox webkit
 
       - name: Run inherited baseline & extended browser/fidelity/cross-browser suites
         run: |
-          python run-tests.py
+          python tests/run-tests.py
           python tests/p1_fidelity_tagging_test.py
           python tests/cross_browser_test.py
 

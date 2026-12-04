@@ -1,4 +1,4 @@
-import {indexPageOperations} from './ridulian.mjs';
+import {indexPageOperations} from '../ridulian.mjs';
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
 const results=[];

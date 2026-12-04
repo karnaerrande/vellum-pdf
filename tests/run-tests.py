@@ -1,13 +1,23 @@
 """Run all inherited tests, preserving reference reports. Exit nonzero on failure."""
 import os, pathlib, subprocess, sys, json, shutil
-root=pathlib.Path(__file__).resolve().parent
+root=pathlib.Path(__file__).resolve().parent.parent
 out=root/'test-output';out.mkdir(exist_ok=True)
 # Paint fixture writes into its own source directory. Run a copy to isolate outputs.
 paint=out/'paint';paint.mkdir(exist_ok=True)
-for file in ('paint_test.py','ridulian.mjs'): shutil.copy2(root/file,paint/file)
+shutil.copy2(root/'tests'/'paint_test.py',paint/'paint_test.py')
+shutil.copy2(root/'ridulian.mjs',paint/'ridulian.mjs')
 py=sys.executable
 env={**os.environ,'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'}
-jobs=[('syntax',['node','--check','ridulian.mjs']),('benchmark',['node','benchmark.mjs']),('responsive',[py,'regression.py','--out',str(out/'responsive')]),('paint',[py,str(paint/'paint_test.py')]),('fonts',[py,'font_test.py',str(out/'fonts')]),('shaping',[py,'advanced_test.py',str(out/'shaping')]),('standards',[py,'standards_test.py',str(out/'standards')]),('tagged',[py,'tagged_test.py',str(out/'tagged')])]
+jobs=[
+ ('syntax',['node','--check','ridulian.mjs']),
+ ('benchmark',['node','bench/benchmark.mjs']),
+ ('responsive',[py,'tests/regression.py','--out',str(out/'responsive')]),
+ ('paint',[py,str(paint/'paint_test.py')]),
+ ('fonts',[py,'tests/font_test.py',str(out/'fonts')]),
+ ('shaping',[py,'tests/advanced_test.py',str(out/'shaping')]),
+ ('standards',[py,'tests/standards_test.py',str(out/'standards')]),
+ ('tagged',[py,'tests/tagged_test.py',str(out/'tagged')])
+]
 results={}
 for name,cmd in jobs:
  print('RUN',name,flush=True)

@@ -5,7 +5,7 @@ try:
 except ImportError:
  import fitz
 from playwright.sync_api import sync_playwright
-root=pathlib.Path(__file__).resolve().parent
+root=pathlib.Path(__file__).resolve().parent.parent
 out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'standards-output');out.mkdir(parents=True,exist_ok=True)
 font=pathlib.Path(os.environ.get('DOMPDF_FONT','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')).read_bytes()
 icc=pathlib.Path(os.environ.get('DOMPDF_ICC','/usr/share/color/icc/ghostscript/srgb.icc')).read_bytes()
