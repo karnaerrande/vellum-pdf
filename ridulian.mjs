@@ -1,5 +1,5 @@
 /**
- * Ridulian (ridulian-pdf) v1.0.1 — Browser-native vector HTML/CSS-to-PDF compiler.
+ * Ridulian (ridulian-pdf) v1.1.0 — Browser-native vector HTML/CSS-to-PDF compiler.
  * MIT License. Zero mandatory runtime dependencies. Optional HarfBuzzJS and WOFF2 WASM adapters.
  *
  * Built from src/ via `npm run build`. Edit modules in src/ rather than editing this file directly.
@@ -2728,7 +2728,7 @@ function documentSettings({ standard = 'PDF-1.7', metadata = {}, iccProfile, doc
 
   const xmp = `<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/" ${archival ? 'xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"' : ''}>
-<dc:format>application/pdf</dc:format><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xml(metadata?.title)}</rdf:li></rdf:Alt></dc:title><dc:creator><rdf:Seq><rdf:li>${xml(metadata?.author)}</rdf:li></rdf:Seq></dc:creator><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${xml(metadata?.subject)}</rdf:li></rdf:Alt></dc:description><xmp:CreateDate>${date}</xmp:CreateDate><xmp:ModifyDate>${date}</xmp:ModifyDate><pdf:Producer>Ridulian (ridulian-pdf) 1.0.1</pdf:Producer><xmpMM:DocumentID>uuid:${uuid}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${uuid}</xmpMM:InstanceID>${archival ? '<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>' : ''}</rdf:Description></rdf:RDF></x:xmpmeta>
+<dc:format>application/pdf</dc:format><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xml(metadata?.title)}</rdf:li></rdf:Alt></dc:title><dc:creator><rdf:Seq><rdf:li>${xml(metadata?.author)}</rdf:li></rdf:Seq></dc:creator><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${xml(metadata?.subject)}</rdf:li></rdf:Alt></dc:description><xmp:CreateDate>${date}</xmp:CreateDate><xmp:ModifyDate>${date}</xmp:ModifyDate><pdf:Producer>Ridulian (ridulian-pdf) 1.1.0</pdf:Producer><xmpMM:DocumentID>uuid:${uuid}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${uuid}</xmpMM:InstanceID>${archival ? '<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>' : ''}</rdf:Description></rdf:RDF></x:xmpmeta>
 <?xpacket end="w"?>`;
   return { archival, version, id, profile, xmp, standard };
 }
@@ -2939,6 +2939,7 @@ function normalizeRunningBand(spec, defaultMargin) {
   if (!['left', 'center', 'right'].includes(align)) throw Error('Invalid header/footer align: ' + align);
   const fontSize = obj.fontSize ?? 9;
   if (!Number.isFinite(fontSize) || fontSize <= 0 || fontSize > 72) throw Error('Invalid header/footer fontSize');
+  const explicitFont = obj.font != null;
   const fontKey = obj.font ?? 'Helvetica';
   let rgbColor = [0.35, 0.42, 0.48];
   if (Array.isArray(obj.color) && obj.color.length >= 3 && obj.color.slice(0, 3).every(Number.isFinite)) {
@@ -2955,7 +2956,7 @@ function normalizeRunningBand(spec, defaultMargin) {
   }
   const offset = obj.offset ?? Math.max(8, defaultMargin * 0.45);
   if (!Number.isFinite(offset) || offset < 0) throw Error('Invalid header/footer offset');
-  return { text: obj.text, align, fontSize, font: fontKey, color: rgbColor, offset, skipFirstPage: Boolean(obj.skipFirstPage) };
+  return { text: obj.text, align, fontSize, font: fontKey, explicitFont, color: rgbColor, offset, skipFirstPage: Boolean(obj.skipFirstPage) };
 }
 
 /**
@@ -3038,6 +3039,31 @@ export function compilePDF(
 
   const headerCfg = normalizeRunningBand(header, m);
   const footerCfg = normalizeRunningBand(footer, m);
+  const fontDataKeys = Object.keys(fontData || {});
+  const fontDataByLower = new Map(fontDataKeys.map(k => [familyName(k), k]));
+  const resolveBandFont = cfg => {
+    if (!cfg) return;
+    if (Object.prototype.hasOwnProperty.call(fontData || {}, cfg.font)) return;
+    const direct = fontDataByLower.get(familyName(cfg.font));
+    if (direct) {
+      cfg.font = direct;
+      return;
+    }
+    if (cfg.explicitFont) {
+      const target = familyName(cfg.font);
+      for (const o of allTextOps) {
+        if (o.font && Object.prototype.hasOwnProperty.call(fontData || {}, o.font) && families(o.fontFamily || '').includes(target)) {
+          cfg.font = o.font;
+          return;
+        }
+      }
+    } else if (settings.archival && fontDataKeys.length) {
+      const firstUsed = allTextOps.find(o => o.font && Object.prototype.hasOwnProperty.call(fontData || {}, o.font));
+      cfg.font = firstUsed ? firstUsed.font : fontDataKeys[0];
+    }
+  };
+  resolveBandFont(headerCfg);
+  resolveBandFont(footerCfg);
   const bandText = (cfg, pageNum) =>
     cfg.text.replace(/\{page\}/g, String(pageNum)).replace(/\{pages\}/g, String(count));
   for (const cfg of [headerCfg, footerCfg]) {

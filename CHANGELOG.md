@@ -2,11 +2,13 @@
 
 All notable changes to **Ridulian (`ridulian-pdf`)** are documented in this file.
 
-## [1.0.1] — 2026-12-03
+## [1.1.0] — 2026-12-03
 
-- Renamed from `vellum-pdf` to `ridulian-pdf` (**Ridulian**). No API changes.
+- Renamed from `vellum-pdf` to `ridulian-pdf` (**Ridulian**). No breaking API changes.
 - Renamed source entrypoints to `ridulian.mjs` and `ridulian.d.mts` while retaining the `./dom-pdf.mjs` package export path for backward compatibility.
-- Added [MIGRATION.md](./MIGRATION.md).
+- Split source into modular `src/` ESM files with a zero-dependency bundler (`npm run build`).
+- Added opt-in running headers and footers (`header` and `footer` options on `compilePDF`, `compilePDFAsync`, and `renderPDF`) with `{page}` / `{pages}` interpolation, alignment, `skipFirstPage`, and PDF pagination `/Artifact` tagging.
+- Added [MIGRATION.md](./MIGRATION.md) and split-view GitHub Pages demo (`site/index.html`).
 
 ## [1.0.0] — 2026-12-03
 

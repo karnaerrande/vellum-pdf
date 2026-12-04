@@ -46,7 +46,7 @@ export async function exportTypedDocument(
     language: 'en-US',
     metadata: {
       title: 'Typed Report',
-      author: 'DOM-PDF TypeScript Example',
+      author: 'Ridulian TypeScript Example',
       subject: 'Type-checked native PDF generation'
     }
   };

@@ -80,7 +80,7 @@ def main():
         },
         'workloads': [],
         'comparison_methodology_notes': (
-            'DOM-PDF runs purely inside the browser tab with zero server/CDP privilege, producing selectable text, '
+            'Ridulian runs purely inside the browser tab with zero server/CDP privilege, producing selectable text, '
             'embedded subset TrueType fonts, hyperlinks, and optional structure tags. '
             'Chromium CDP printToPDF (page.pdf) is a native C++/Skia browser host API unavailable to unprivileged web JS. '
             'Raster canvas-to-PDF (simulated html2canvas+jsPDF workflow) renders the DOM to bitmap JPEG slices, losing '

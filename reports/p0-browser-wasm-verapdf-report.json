@@ -67,7 +67,7 @@
       "failedChecks": 0,
       "failures": [],
       "pages": 2,
-      "bytes": 123136,
+      "bytes": 123139,
       "qpdf": "ok"
     },
     "pdfa2b-multipage-uncompressed": {
@@ -78,7 +78,7 @@
       "failedChecks": 0,
       "failures": [],
       "pages": 2,
-      "bytes": 1012996,
+      "bytes": 1012989,
       "qpdf": "ok"
     },
     "pdfa2b-tagged-shaped": {
@@ -89,7 +89,18 @@
       "failedChecks": 0,
       "failures": [],
       "pages": 2,
-      "bytes": 126318,
+      "bytes": 126320,
+      "qpdf": "ok"
+    },
+    "pdfa2b-headers-footers": {
+      "compliant": true,
+      "passedRules": 144,
+      "failedRules": 0,
+      "passedChecks": 8075,
+      "failedChecks": 0,
+      "failures": [],
+      "pages": 2,
+      "bytes": 126624,
       "qpdf": "ok"
     }
   }

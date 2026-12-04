@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generate or verify `standalone.html` from `demo.html` + `dom-pdf.mjs`.
+ * Generate or verify `demo/standalone.html` from `demo/demo.html` + `ridulian.mjs`.
  * Usage:
  *   node scripts/build-standalone.mjs          # regenerate standalone.html
  *   node scripts/build-standalone.mjs --check  # exit non-zero if standalone.html is out of sync

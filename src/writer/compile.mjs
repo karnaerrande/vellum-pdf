@@ -5,7 +5,7 @@ import {
 } from '../util/binary.mjs';
 import { rounded } from '../util/geometry.mjs';
 import { checkFontRights } from '../fonts/rights.mjs';
-import { embeddedFont, resolveFonts } from '../fonts/resolve.mjs';
+import { embeddedFont, resolveFonts, familyName, families } from '../fonts/resolve.mjs';
 import { createWOFF2Decoder } from '../fonts/decode.mjs';
 import { shading } from '../paint/gradients.mjs';
 import { collectAtomicTextOps, pageSlices, indexPageOperations } from '../layout/pagination.mjs';
@@ -81,6 +81,7 @@ function normalizeRunningBand(spec, defaultMargin) {
   if (!['left', 'center', 'right'].includes(align)) throw Error('Invalid header/footer align: ' + align);
   const fontSize = obj.fontSize ?? 9;
   if (!Number.isFinite(fontSize) || fontSize <= 0 || fontSize > 72) throw Error('Invalid header/footer fontSize');
+  const explicitFont = obj.font != null;
   const fontKey = obj.font ?? 'Helvetica';
   let rgbColor = [0.35, 0.42, 0.48];
   if (Array.isArray(obj.color) && obj.color.length >= 3 && obj.color.slice(0, 3).every(Number.isFinite)) {
@@ -97,7 +98,7 @@ function normalizeRunningBand(spec, defaultMargin) {
   }
   const offset = obj.offset ?? Math.max(8, defaultMargin * 0.45);
   if (!Number.isFinite(offset) || offset < 0) throw Error('Invalid header/footer offset');
-  return { text: obj.text, align, fontSize, font: fontKey, color: rgbColor, offset, skipFirstPage: Boolean(obj.skipFirstPage) };
+  return { text: obj.text, align, fontSize, font: fontKey, explicitFont, color: rgbColor, offset, skipFirstPage: Boolean(obj.skipFirstPage) };
 }
 
 /**
@@ -180,6 +181,31 @@ export function compilePDF(
 
   const headerCfg = normalizeRunningBand(header, m);
   const footerCfg = normalizeRunningBand(footer, m);
+  const fontDataKeys = Object.keys(fontData || {});
+  const fontDataByLower = new Map(fontDataKeys.map(k => [familyName(k), k]));
+  const resolveBandFont = cfg => {
+    if (!cfg) return;
+    if (Object.prototype.hasOwnProperty.call(fontData || {}, cfg.font)) return;
+    const direct = fontDataByLower.get(familyName(cfg.font));
+    if (direct) {
+      cfg.font = direct;
+      return;
+    }
+    if (cfg.explicitFont) {
+      const target = familyName(cfg.font);
+      for (const o of allTextOps) {
+        if (o.font && Object.prototype.hasOwnProperty.call(fontData || {}, o.font) && families(o.fontFamily || '').includes(target)) {
+          cfg.font = o.font;
+          return;
+        }
+      }
+    } else if (settings.archival && fontDataKeys.length) {
+      const firstUsed = allTextOps.find(o => o.font && Object.prototype.hasOwnProperty.call(fontData || {}, o.font));
+      cfg.font = firstUsed ? firstUsed.font : fontDataKeys[0];
+    }
+  };
+  resolveBandFont(headerCfg);
+  resolveBandFont(footerCfg);
   const bandText = (cfg, pageNum) =>
     cfg.text.replace(/\{page\}/g, String(pageNum)).replace(/\{pages\}/g, String(count));
   for (const cfg of [headerCfg, footerCfg]) {

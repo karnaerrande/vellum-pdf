@@ -54,7 +54,7 @@ def main():
     manifest = {
         'package_name': 'ridulian-pdf',
         'brand': 'Ridulian',
-        'release_version': '1.0.1',
+        'release_version': '1.1.0',
         'license': 'MIT',
         'platform': f'{platform.system()} {platform.release()} ({platform.machine()})',
         'tools': {

@@ -219,7 +219,7 @@ When `CompressionStream` is unavailable, `compilePDFAsync` falls back to uncompr
 
 ## End-to-End Benchmarks
 
-Measured in Chromium `159.0` on Windows 11 (`AMD64`, 12 logical cores) via `tests/e2e_benchmark.py` ([reports/e2e-benchmark-report.json](./reports/e2e-benchmark-report.json)), with embedded subset TrueType font, `harfbuzzjs` WASM shaping, Flate compression, and semantic tagging enabled:
+Measured in Chromium `159.0` on Windows 11 (`AMD64`, 12 logical cores) via `bench/e2e_benchmark.py` ([reports/e2e-benchmark-report.json](./reports/e2e-benchmark-report.json)), with embedded subset TrueType font, `harfbuzzjs` WASM shaping, Flate compression, and semantic tagging enabled:
 
 | Workload | Pages | IR Ops | Capture | Font Resolve | HarfBuzz WASM | Compile + Flate | **Ridulian Total** | Output Size | JS Heap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|

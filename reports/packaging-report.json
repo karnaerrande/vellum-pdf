@@ -1,9 +1,9 @@
 {
   "package_name": "ridulian-pdf",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "license": "MIT",
-  "npm_tarball": "ridulian-pdf-1.0.1.tgz",
-  "npm_tarball_bytes": 56451,
+  "npm_tarball": "ridulian-pdf-1.1.0.tgz",
+  "npm_tarball_bytes": 56863,
   "npm_tarball_files": [
     "package/CHANGELOG.md",
     "package/LICENSE",
@@ -14,9 +14,9 @@
     "package/ridulian.d.mts",
     "package/ridulian.mjs"
   ],
-  "source_zip": "ridulian-pdf-1.0.1-source.zip",
-  "source_zip_bytes": 735631,
-  "source_zip_file_count": 109,
+  "source_zip": "ridulian-pdf-1.1.0-source.zip",
+  "source_zip_bytes": 737604,
+  "source_zip_file_count": 110,
   "fresh_project_install_verified": true,
   "zero_font_binaries_verified": true,
   "zero_icc_binaries_verified": true,

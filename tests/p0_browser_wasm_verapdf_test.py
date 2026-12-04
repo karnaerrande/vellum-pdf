@@ -378,6 +378,7 @@ def main():
                 {'name': 'pdfa2b-multipage-compressed', 'compress': True, 'subset': True, 'tagged': False},
                 {'name': 'pdfa2b-multipage-uncompressed', 'compress': False, 'subset': False, 'tagged': False},
                 {'name': 'pdfa2b-tagged-shaped', 'compress': True, 'subset': True, 'tagged': True},
+                {'name': 'pdfa2b-headers-footers', 'compress': True, 'subset': True, 'tagged': True, 'headerFooter': True},
             ]:
                 pdf_arr = page.evaluate(
                     '''async ({baseUrl, iccB64, mode}) => {
@@ -429,11 +430,15 @@ def main():
                           language: 'en-US',
                           metadata: {
                             title: 'Archival Verification Report',
-                            author: 'DOM-PDF Test Suite',
+                            author: 'Ridulian Test Suite',
                             subject: 'ISO 19005-2 Validation',
                             created: '2026-12-02T12:00:00Z'
                           },
-                          page: { format: [420, 320], margin: 18 }
+                          page: { format: [420, 320], margin: 28 },
+                          ...(mode.headerFooter ? {
+                            header: { text: 'Archival Verification Report', align: 'left', fontSize: 8, font: 'ArchLatin' },
+                            footer: { text: 'Page {page} of {pages}', align: 'right', fontSize: 8, font: 'ArchLatin' }
+                          } : {})
                         });
                         if (r.conformanceVerified !== false) throw new Error('conformanceVerified must remain false without built-in validator');
                         return { bytes: Array.from(r.bytes), pages: r.pages };
@@ -446,6 +451,10 @@ def main():
                 v_res = run_verapdf(out_pdf, '2b')
                 q_res = run_qpdf_and_poppler(out_pdf)
                 assert v_res['compliant'], f"veraPDF 2b failed on {mode['name']}: {v_res}"
+                if mode.get('headerFooter'):
+                    txt = subprocess.check_output(['pdftotext', str(out_pdf), '-'], text=True, encoding='utf-8')
+                    assert f"Page 1 of {pdf_arr['pages']}" in txt, f"Header/footer text missing on page 1: {txt!r}"
+                    assert f"Page 2 of {pdf_arr['pages']}" in txt, f"Header/footer text missing on page 2: {txt!r}"
                 report['verapdf'][mode['name']] = {**v_res, 'pages': pdf_arr['pages'], 'bytes': len(pdf_arr['bytes']), 'qpdf': q_res['qpdf']}
 
             browser.close()

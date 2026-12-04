@@ -1,5 +1,5 @@
 /**
- * TypeScript declarations for Ridulian (`ridulian-pdf`) v1.0.1 — Browser-native vector HTML/CSS-to-PDF compiler.
+ * TypeScript declarations for Ridulian (`ridulian-pdf`) v1.1.0 — Browser-native vector HTML/CSS-to-PDF compiler.
  * MIT License. Zero mandatory runtime dependencies.
  */
 
@@ -387,7 +387,7 @@ export interface RenderPDFResult {
   /** Requested document standard profile (`'PDF-1.7'`, `'PDF-2.0'`, or `'PDF/A-2b'`). */
   standard: DocumentStandard;
   /**
-   * Always `false`: DOM-PDF does not embed an external ISO validator.
+   * Always `false`: Ridulian does not embed an external ISO validator.
    * Validate generated archival/accessibility files independently (e.g., veraPDF).
    */
   conformanceVerified: false;
