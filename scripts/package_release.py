@@ -67,9 +67,11 @@ def main():
             f"""
             import assert from 'node:assert/strict';
             import {{ compilePDF, compilePDFAsync, indexPageOperations }} from '{pkg_name}';
-            import {{ compilePDF as compileSubpath }} from '{pkg_name}/dom-pdf.mjs';
+            import {{ compilePDF as compileSubpath }} from '{pkg_name}/ridulian.mjs';
+            import {{ compilePDF as compileCompat }} from '{pkg_name}/dom-pdf.mjs';
             import pkgMeta from '{pkg_name}/package.json' with {{ type: 'json' }};
             assert.equal(compilePDF, compileSubpath);
+            assert.equal(compilePDF, compileCompat);
             assert.equal(pkgMeta.name, '{pkg_name}');
             assert.equal(pkgMeta.version, '{version}');
             const ir = {{

@@ -1,5 +1,5 @@
 /**
- * TypeScript declarations for Vellum (`vellum-pdf`) v1.0.0 — Browser-native vector HTML/CSS-to-PDF compiler.
+ * TypeScript declarations for Ridulian (`ridulian-pdf`) v1.0.1 — Browser-native vector HTML/CSS-to-PDF compiler.
  * MIT License. Zero mandatory runtime dependencies.
  */
 

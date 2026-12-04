@@ -1,6 +1,12 @@
 # Changelog
 
-All notable changes to **Vellum (`vellum-pdf`)** (formerly DOM-PDF) are documented in this file.
+All notable changes to **Ridulian (`ridulian-pdf`)** are documented in this file.
+
+## [1.0.1] — 2026-12-03
+
+- Renamed from `vellum-pdf` to `ridulian-pdf` (**Ridulian**). No API changes.
+- Renamed source entrypoints to `ridulian.mjs` and `ridulian.d.mts` while retaining the `./dom-pdf.mjs` package export path for backward compatibility.
+- Added [MIGRATION.md](./MIGRATION.md).
 
 ## [1.0.0] — 2026-12-03
 

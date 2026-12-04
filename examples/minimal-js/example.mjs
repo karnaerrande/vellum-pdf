@@ -1,21 +1,21 @@
 /**
- * Minimal JavaScript ESM usage example for DOM-PDF.
+ * Minimal JavaScript ESM usage example for Ridulian (`ridulian-pdf`).
  * Run `node examples/minimal-js/example.mjs` to exercise low-level IR compilation in Node,
  * or import `renderPDF` in a browser module to capture and export a live DOM element.
  */
 import assert from 'node:assert/strict';
-import { compilePDF, compilePDFAsync, indexPageOperations } from '../../dom-pdf.mjs';
+import { compilePDF, compilePDFAsync, indexPageOperations } from '../../ridulian.mjs';
 
 // 1. Browser usage (when running in a Window with a rendered DOM element):
 export async function exportArticleInBrowser(articleElement) {
-  const { renderPDF } = await import('../../dom-pdf.mjs');
+  const { renderPDF } = await import('../../ridulian.mjs');
   const result = await renderPDF({
     source: articleElement,
     page: { format: 'A4', margin: 24 },
     scale: 'fit',
     tagged: true,
     language: 'en-US',
-    metadata: { title: 'Operations Summary', author: 'DOM-PDF Example' }
+    metadata: { title: 'Operations Summary', author: 'Ridulian Example' }
   });
   result.download('operations-summary.pdf');
   return result;

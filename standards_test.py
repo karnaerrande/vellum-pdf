@@ -9,7 +9,7 @@ root=pathlib.Path(__file__).resolve().parent
 out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'standards-output');out.mkdir(parents=True,exist_ok=True)
 font=pathlib.Path(os.environ.get('DOMPDF_FONT','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')).read_bytes()
 icc=pathlib.Path(os.environ.get('DOMPDF_ICC','/usr/share/color/icc/ghostscript/srgb.icc')).read_bytes()
-module='data:text/javascript;base64,'+base64.b64encode((root/'dom-pdf.mjs').read_bytes()).decode()
+module='data:text/javascript;base64,'+base64.b64encode((root/'ridulian.mjs').read_bytes()).decode()
 report={}
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=shutil.which('chromium') or None,args=['--no-sandbox']);page=browser.new_page(viewport={'width':640,'height':400})

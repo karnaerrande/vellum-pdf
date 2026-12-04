@@ -66,7 +66,7 @@ def main():
                 # Exercise feature detection, CORS font fetch, viewport check, native & fit modes, and CompressionStream fallback
                 res = page.evaluate(
                     '''async ({baseUrl, corsUrl, hasFont}) => {
-                        const { renderPDF, compilePDFAsync, captureDOM } = await import(`${baseUrl}/dom-pdf.mjs`);
+                        const { renderPDF, compilePDFAsync, captureDOM } = await import(`${baseUrl}/ridulian.mjs`);
                         const hasCompressionStream = typeof globalThis.CompressionStream === 'function';
                         const hasDecompressionStream = typeof globalThis.DecompressionStream === 'function';
                         const fontRule = hasFont

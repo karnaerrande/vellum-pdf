@@ -32,7 +32,7 @@ def region_metrics(a: np.ndarray, b: np.ndarray, rows: int = 4, cols: int = 4) -
 
 
 def main():
-    module_url = 'data:text/javascript;base64,' + base64.b64encode((ROOT / 'dom-pdf.mjs').read_bytes()).decode()
+    module_url = 'data:text/javascript;base64,' + base64.b64encode((ROOT / 'ridulian.mjs').read_bytes()).decode()
     font_b64 = base64.b64encode(FONT_PATH.read_bytes()).decode() if FONT_PATH.is_file() else ''
     font_css = f'@font-face{{font-family:TestSans;src:url(data:font/ttf;base64,{font_b64}) format("truetype")}}' if font_b64 else ''
     fam = 'TestSans, Arial, sans-serif' if font_b64 else 'Arial, sans-serif'

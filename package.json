@@ -1,39 +1,43 @@
 {
-  "name": "vellum-pdf",
-  "version": "1.0.0",
-  "description": "Vellum — Zero-dependency browser-native HTML/CSS-to-PDF vector compiler with optional HarfBuzzJS and WOFF2 WASM adapters",
+  "name": "ridulian-pdf",
+  "version": "1.0.1",
+  "description": "Ridulian — Zero-dependency browser-native HTML/CSS-to-PDF vector compiler with optional HarfBuzzJS and WOFF2 WASM adapters",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "main": "./dom-pdf.mjs",
-  "types": "./dom-pdf.d.mts",
+  "main": "./ridulian.mjs",
+  "types": "./ridulian.d.mts",
   "exports": {
     ".": {
-      "types": "./dom-pdf.d.mts",
-      "default": "./dom-pdf.mjs"
+      "types": "./ridulian.d.mts",
+      "default": "./ridulian.mjs"
+    },
+    "./ridulian.mjs": {
+      "types": "./ridulian.d.mts",
+      "default": "./ridulian.mjs"
     },
     "./dom-pdf.mjs": {
-      "types": "./dom-pdf.d.mts",
-      "default": "./dom-pdf.mjs"
+      "types": "./ridulian.d.mts",
+      "default": "./ridulian.mjs"
     },
     "./package.json": "./package.json"
   },
   "files": [
     "LICENSE",
-    "dom-pdf.mjs",
-    "dom-pdf.d.mts",
-    "assets/vellum-banner.svg",
+    "ridulian.mjs",
+    "ridulian.d.mts",
+    "assets/ridulian-banner.svg",
     "README.md",
     "CHANGELOG.md",
     "SECURITY.md"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/karnaerrande/vellum-pdf.git"
+    "url": "git+https://github.com/karnaerrande/ridulian-pdf.git"
   },
-  "homepage": "https://github.com/karnaerrande/vellum-pdf#readme",
+  "homepage": "https://github.com/karnaerrande/ridulian-pdf#readme",
   "bugs": {
-    "url": "https://github.com/karnaerrande/vellum-pdf/issues"
+    "url": "https://github.com/karnaerrande/ridulian-pdf/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -55,7 +59,7 @@
     }
   },
   "scripts": {
-    "check": "node --check dom-pdf.mjs",
+    "check": "node --check ridulian.mjs",
     "build:standalone": "node scripts/build-standalone.mjs",
     "check:standalone": "node scripts/build-standalone.mjs --check",
     "typecheck": "tsc -p examples/minimal-ts/tsconfig.json",
@@ -65,7 +69,7 @@
     "test": "npm run check && npm run check:standalone && npm run typecheck && npm run test:unit && python run-tests.py"
   },
   "keywords": [
-    "vellum",
+    "ridulian",
     "pdf",
     "html-to-pdf",
     "dom-to-pdf",

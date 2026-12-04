@@ -11,5 +11,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["example.ts", "vendor.d.ts", "../../dom-pdf.d.mts"]
+  "include": ["example.ts", "vendor.d.ts", "../../ridulian.d.mts"]
 }

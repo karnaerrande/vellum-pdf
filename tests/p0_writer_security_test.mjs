@@ -13,7 +13,7 @@ import {
   indexPageOperations,
   createHarfBuzzShaper,
   createWOFF2Decoder
-} from '../dom-pdf.mjs';
+} from '../ridulian.mjs';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('latin1');

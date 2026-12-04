@@ -1,5 +1,5 @@
 /**
- * Vellum (vellum-pdf) v1.0.0 — Browser-native vector HTML/CSS-to-PDF compiler.
+ * Ridulian (ridulian-pdf) v1.0.1 — Browser-native vector HTML/CSS-to-PDF compiler.
  * MIT License. Zero mandatory runtime dependencies. Optional HarfBuzzJS and WOFF2 WASM adapters.
  */
 
@@ -2520,7 +2520,7 @@ function documentSettings({ standard = 'PDF-1.7', metadata = {}, iccProfile, doc
 
   const xmp = `<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/" ${archival ? 'xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"' : ''}>
-<dc:format>application/pdf</dc:format><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xml(metadata?.title)}</rdf:li></rdf:Alt></dc:title><dc:creator><rdf:Seq><rdf:li>${xml(metadata?.author)}</rdf:li></rdf:Seq></dc:creator><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${xml(metadata?.subject)}</rdf:li></rdf:Alt></dc:description><xmp:CreateDate>${date}</xmp:CreateDate><xmp:ModifyDate>${date}</xmp:ModifyDate><pdf:Producer>Vellum (vellum-pdf) 1.0.0</pdf:Producer><xmpMM:DocumentID>uuid:${uuid}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${uuid}</xmpMM:InstanceID>${archival ? '<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>' : ''}</rdf:Description></rdf:RDF></x:xmpmeta>
+<dc:format>application/pdf</dc:format><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xml(metadata?.title)}</rdf:li></rdf:Alt></dc:title><dc:creator><rdf:Seq><rdf:li>${xml(metadata?.author)}</rdf:li></rdf:Seq></dc:creator><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${xml(metadata?.subject)}</rdf:li></rdf:Alt></dc:description><xmp:CreateDate>${date}</xmp:CreateDate><xmp:ModifyDate>${date}</xmp:ModifyDate><pdf:Producer>Ridulian (ridulian-pdf) 1.0.1</pdf:Producer><xmpMM:DocumentID>uuid:${uuid}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${uuid}</xmpMM:InstanceID>${archival ? '<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>' : ''}</rdf:Description></rdf:RDF></x:xmpmeta>
 <?xpacket end="w"?>`;
   return { archival, version, id, profile, xmp, standard };
 }

@@ -4,10 +4,10 @@ root=pathlib.Path(__file__).resolve().parent
 out=root/'test-output';out.mkdir(exist_ok=True)
 # Paint fixture writes into its own source directory. Run a copy to isolate outputs.
 paint=out/'paint';paint.mkdir(exist_ok=True)
-for file in ('paint_test.py','dom-pdf.mjs'): shutil.copy2(root/file,paint/file)
+for file in ('paint_test.py','ridulian.mjs'): shutil.copy2(root/file,paint/file)
 py=sys.executable
 env={**os.environ,'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'}
-jobs=[('syntax',['node','--check','dom-pdf.mjs']),('benchmark',['node','benchmark.mjs']),('responsive',[py,'regression.py','--out',str(out/'responsive')]),('paint',[py,str(paint/'paint_test.py')]),('fonts',[py,'font_test.py',str(out/'fonts')]),('shaping',[py,'advanced_test.py',str(out/'shaping')]),('standards',[py,'standards_test.py',str(out/'standards')]),('tagged',[py,'tagged_test.py',str(out/'tagged')])]
+jobs=[('syntax',['node','--check','ridulian.mjs']),('benchmark',['node','benchmark.mjs']),('responsive',[py,'regression.py','--out',str(out/'responsive')]),('paint',[py,str(paint/'paint_test.py')]),('fonts',[py,'font_test.py',str(out/'fonts')]),('shaping',[py,'advanced_test.py',str(out/'shaping')]),('standards',[py,'standards_test.py',str(out/'standards')]),('tagged',[py,'tagged_test.py',str(out/'tagged')])]
 results={}
 for name,cmd in jobs:
  print('RUN',name,flush=True)

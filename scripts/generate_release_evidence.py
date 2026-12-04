@@ -52,9 +52,9 @@ def main():
     pdfinfo_bin = shutil.which('pdfinfo')
 
     manifest = {
-        'package_name': 'vellum-pdf',
-        'brand': 'Vellum',
-        'release_version': '1.0.0',
+        'package_name': 'ridulian-pdf',
+        'brand': 'Ridulian',
+        'release_version': '1.0.1',
         'license': 'MIT',
         'platform': f'{platform.system()} {platform.release()} ({platform.machine()})',
         'tools': {
@@ -121,7 +121,7 @@ def main():
             shutil.copy2(src, dst)
 
     # 4. Generate representative multi-page report sample PDF from fixtures/multipage-report.html
-    module_url = 'data:text/javascript;base64,' + base64.b64encode((ROOT / 'dom-pdf.mjs').read_bytes()).decode()
+    module_url = 'data:text/javascript;base64,' + base64.b64encode((ROOT / 'ridulian.mjs').read_bytes()).decode()
     fixture_html = (ROOT / 'fixtures' / 'multipage-report.html').read_text(encoding='utf-8')
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=['--no-sandbox'])

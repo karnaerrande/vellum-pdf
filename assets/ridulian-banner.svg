@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 180" width="880" height="180" role="img" aria-label="Ridulian — Browser-native vector HTML/CSS-to-PDF compiler">
+  <rect x="0" y="0" width="880" height="180" rx="14" fill="#132230"/>
+  <rect x="1" y="1" width="878" height="178" rx="13" fill="none" stroke="#2a455d" stroke-width="2"/>
+  <g transform="translate(48, 44)">
+    <rect x="0" y="0" width="6" height="92" rx="3" fill="#4aa3ba"/>
+    <text x="26" y="54" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-0.5" fill="#f5f8fa">Ridulian</text>
+    <text x="28" y="88" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#a8c2d4">Browser-native vector HTML/CSS-to-PDF compiler</text>
+  </g>
+</svg>

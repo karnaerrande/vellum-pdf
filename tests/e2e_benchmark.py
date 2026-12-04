@@ -103,7 +103,7 @@ def main():
                 # Run 3 iterations in browser, taking median of each stage
                 stage_runs = page.evaluate(
                     '''async ({baseUrl, useShaper}) => {
-                        const { captureDOM, resolveFonts, shapeIR, compilePDFAsync, createHarfBuzzShaper } = await import(`${baseUrl}/dom-pdf.mjs`);
+                        const { captureDOM, resolveFonts, shapeIR, compilePDFAsync, createHarfBuzzShaper } = await import(`${baseUrl}/ridulian.mjs`);
                         const hb = useShaper ? await import(`${baseUrl}/node_modules/harfbuzzjs/dist/index.mjs`) : null;
                         const shaper = hb ? createHarfBuzzShaper(hb) : null;
                         const el = document.querySelector('#doc');

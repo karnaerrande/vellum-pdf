@@ -12,17 +12,17 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const demoPath = path.join(root, 'demo.html');
-const corePath = path.join(root, 'dom-pdf.mjs');
+const corePath = path.join(root, 'ridulian.mjs');
 const standalonePath = path.join(root, 'standalone.html');
 
 const demo = fs.readFileSync(demoPath, 'utf8');
 const core = fs.readFileSync(corePath, 'utf8');
 
 if (/<\/script/i.test(core)) {
-  throw new Error('dom-pdf.mjs contains literal </script sequence which would break inline HTML module embedding');
+  throw new Error('ridulian.mjs contains literal </script sequence which would break inline HTML module embedding');
 }
 
-const IMPORT_STATEMENT = "import {renderPDF} from './dom-pdf.mjs';";
+const IMPORT_STATEMENT = "import {renderPDF} from './ridulian.mjs';";
 if (!demo.includes(IMPORT_STATEMENT)) {
   throw new Error(`demo.html does not contain expected import statement: ${IMPORT_STATEMENT}`);
 }
@@ -36,7 +36,7 @@ if (process.argv.includes('--check')) {
   }
   const existing = fs.readFileSync(standalonePath, 'utf8');
   if (existing !== generated) {
-    console.error('standalone.html is out of sync with demo.html / dom-pdf.mjs. Run: npm run build:standalone');
+    console.error('standalone.html is out of sync with demo.html / ridulian.mjs. Run: npm run build:standalone');
     process.exit(1);
   }
   console.log('standalone.html parity verified (' + Buffer.byteLength(generated, 'utf8') + ' bytes)');

@@ -7,7 +7,7 @@ except ImportError:
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parent
 out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'tagged-output');out.mkdir(parents=True,exist_ok=True)
-module='data:text/javascript;base64,'+base64.b64encode((root/'dom-pdf.mjs').read_bytes()).decode()
+module='data:text/javascript;base64,'+base64.b64encode((root/'ridulian.mjs').read_bytes()).decode()
 html='''<!doctype html><html lang="en-US"><style>body{margin:0;font:16px Arial;color:#183c56}article{width:600px;padding:24px;box-sizing:border-box}h1{font-size:28px}h2{font-size:20px}table{border-collapse:collapse}td,th{border:1px solid #aaa;padding:8px}.spacer{height:230px;background:#e7eef2}svg{width:100px;height:70px}</style><article><h1>Accessible document</h1><p>Read the <a href="https://example.com">source material</a> before continuing.</p><section><h2>Summary</h2><p>First section in logical order.</p><table><caption>Results</caption><thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead><tbody><tr><td>Requests</td><td>42</td></tr></tbody></table><svg viewBox="0 0 100 70" aria-label="Blue rectangle"><rect width="100" height="70" fill="#236d82"/></svg><div class="spacer" aria-hidden="true"></div></section><section><h2>Next page</h2><p>Second section in logical order.</p><ul><li>First item</li><li>Second item</li></ul></section></article></html>'''
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=shutil.which('chromium') or None,args=['--no-sandbox']);page=browser.new_page(viewport={'width':600,'height':400});page.set_content(html)

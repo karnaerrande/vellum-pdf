@@ -1,8 +1,8 @@
 # Security Model, Trust Boundary & Privacy
 
-## 1. Core Compiler Trust Boundary (`dom-pdf.mjs`)
+## 1. Core Compiler Trust Boundary (`ridulian.mjs`)
 
-- **Input model**: `renderPDF` and `captureDOM` operate on an **already-rendered DOM element** (`Element`) attached to a browser `Document` / `Window`. DOM-PDF does **not** parse raw HTML strings, execute scripts, or evaluate inline event handlers.
+- **Input model**: `renderPDF` and `captureDOM` operate on an **already-rendered DOM element** (`Element`) attached to a browser `Document` / `Window`. Ridulian does **not** parse raw HTML strings, execute scripts, or evaluate inline event handlers.
 - **Unprivileged execution**: Never render untrusted third-party HTML directly inside a privileged application origin (e.g., an authenticated admin origin or Electron `nodeIntegration` context) merely to pass its DOM to `renderPDF`. Always lay out untrusted HTML inside an isolated, script-disabled `<iframe sandbox>` with a strict Content Security Policy (CSP).
 - **Zero hidden network downloads in core**:
   - Optional HarfBuzzJS (`harfbuzz`) and WOFF2 (`woff2`) WASM modules are **never** downloaded implicitly from a CDN; they must be explicitly imported and passed by the caller.

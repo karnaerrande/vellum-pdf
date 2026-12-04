@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/vellum-banner.svg" alt="Vellum (vellum-pdf) — Browser-native vector HTML/CSS-to-PDF compiler" width="100%">
+  <img src="./assets/ridulian-banner.svg" alt="Ridulian (ridulian-pdf) — Browser-native vector HTML/CSS-to-PDF compiler" width="100%">
 </p>
 
 <p align="center">

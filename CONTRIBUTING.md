@@ -1,10 +1,10 @@
-# Contributing to Vellum (`vellum-pdf`)
+# Contributing to Ridulian (`ridulian-pdf`)
 
-Thank you for your interest in contributing to **Vellum**!
+Thank you for your interest in contributing to **Ridulian**!
 
 ## Architectural Principles
 
-1. **Zero mandatory runtime dependencies**: Keep `dom-pdf.mjs` dependency-free (`dependencies` in `package.json` must remain absent). Optional integrations (such as `harfbuzzjs` and `wawoff2`) are passed explicitly by callers.
+1. **Zero mandatory runtime dependencies**: Keep `ridulian.mjs` dependency-free (`dependencies` in `package.json` must remain absent). Optional integrations (such as `harfbuzzjs` and `wawoff2`) are passed explicitly by callers.
 2. **Vector-first native PDF compilation**: Never substitute full-page screenshots, canvas rasterization, `printToPDF`, or external PDF writers for the native PDF compiler.
 3. **No bundled font or ICC binaries**: Never commit standalone `.ttf`, `.otf`, `.woff`, `.woff2`, `.icc`, or `.icm` files to the repository or release packages. Tests load locally installed system/open-source fixtures via environment variables (`DOMPDF_FONT`, `DOMPDF_ICC`, etc.) or synthesize minimal fonts in memory.
 4. **Honest conformance reporting**: Never claim PDF/A or PDF/UA compliance without independent validator evidence (e.g., `veraPDF`). Runtime `conformanceVerified` remains `false`.
@@ -41,7 +41,7 @@ python tests/cross_browser_test.py
 ## Pull Request Checklist
 
 - Add a failing test reproducing any bug before implementing the fix.
-- If you modify `dom-pdf.mjs` or `demo.html`, regenerate `standalone.html` with `npm run build:standalone`.
-- Update `dom-pdf.d.mts` if public types or options change, and verify `npm run typecheck`.
+- If you modify `ridulian.mjs` or `demo.html`, regenerate `standalone.html` with `npm run build:standalone`.
+- Update `ridulian.d.mts` if public types or options change, and verify `npm run typecheck`.
 - Keep historical reference reports in `baseline/` untouched; write regenerated reports separately.
 - Verify `npm pack --dry-run` contains only runtime package files and zero font/ICC binaries.

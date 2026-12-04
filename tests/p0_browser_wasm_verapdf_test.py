@@ -272,7 +272,7 @@ def main():
                 page.goto(f'{base_url}/demo.html')  # same-origin context for ES module & WASM imports
                 res = page.evaluate(
                     '''async ({baseUrl, c}) => {
-                        const { renderPDF } = await import(`${baseUrl}/dom-pdf.mjs`);
+                        const { renderPDF } = await import(`${baseUrl}/ridulian.mjs`);
                         const hb = await import(`${baseUrl}/node_modules/harfbuzzjs/dist/index.mjs`);
                         const woff2 = await import(`${baseUrl}/virtual-wasm/wawoff2.mjs`);
                         const extraFace = c.fallbackFile
@@ -348,7 +348,7 @@ def main():
             # 3. Browser edge cases: failed font fetch, broken image, broken CSS, unsafe link warning
             edge = page.evaluate(
                 '''async (baseUrl) => {
-                    const { renderPDF } = await import(`${baseUrl}/dom-pdf.mjs`);
+                    const { renderPDF } = await import(`${baseUrl}/ridulian.mjs`);
                     document.body.innerHTML = `
                       <style>
                         @font-face { font-family: "MissingRemote"; src: url("${baseUrl}/virtual-fonts/does-not-exist.woff2") format("woff2"); }
@@ -381,7 +381,7 @@ def main():
             ]:
                 pdf_arr = page.evaluate(
                     '''async ({baseUrl, iccB64, mode}) => {
-                        const { renderPDF } = await import(`${baseUrl}/dom-pdf.mjs`);
+                        const { renderPDF } = await import(`${baseUrl}/ridulian.mjs`);
                         const hb = await import(`${baseUrl}/node_modules/harfbuzzjs/dist/index.mjs`);
                         const woff2 = await import(`${baseUrl}/virtual-wasm/wawoff2.mjs`);
                         const icc = Uint8Array.from(atob(iccB64), c => c.charCodeAt(0));

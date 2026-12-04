@@ -1,5 +1,5 @@
 /**
- * Minimal TypeScript usage example exercising all public DOM-PDF exports and strict types.
+ * Minimal TypeScript usage example exercising all public Ridulian (`ridulian-pdf`) exports and strict types.
  */
 import {
   renderPDF,
@@ -18,7 +18,7 @@ import {
   type RenderPDFResult,
   type ShaperCallback,
   type WOFF2DecoderCallback
-} from '../../dom-pdf.mjs';
+} from '../../ridulian.mjs';
 import * as hb from 'harfbuzzjs';
 import woff2 from 'wawoff2';
 
